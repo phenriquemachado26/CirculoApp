@@ -95,10 +95,23 @@ os artefatos essenciais (`BUILD_ID`, `routes-manifest.json`,
 passaram a existir; `npm start` + `curl` confirmaram `/_next/static/css/*.css`
 retornando HTTP 200 (antes do fix, retornaria 404).
 
-**Pendência do usuário**: gerar um novo build (`npm run build`) e repetir o
-processo de subir para a Hostinger — o código já corrigido está em
-`main` (commit a confirmar no próximo push), mas o artefato publicado
-atualmente na Hostinger ainda é o build antigo, sem este fix.
+**Atualização (2026-12-26): esse fix sozinho não resolveu.** O usuário
+republicou e o site continuou sem estilo. Investigação mais profunda
+(inspecionar o CONTEÚDO do CSS servido, não só o status HTTP) achou a causa
+real: faltava `postcss.config.mjs` na raiz — sem ele, o webpack do Next.js
+nunca carrega o plugin `@tailwindcss/postcss`, e todo `@import
+"tailwindcss"`/`@apply` do projeto ficava como texto cru no CSS final (HTTP
+200, build sem erro, mas CSS inválido — o navegador ignora `@apply` por não
+ser CSS de verdade). Faltava também um bloco `@theme inline` em
+`app/globals.css` mapeando os tokens de cor do shadcn/ui (`--background`,
+`--border` etc.) para o Tailwind v4, que não lê mais `tailwind.config.js`
+para isso. Os dois corrigidos — ver `docs/Memoria.md` para a investigação
+completa e `docs/Arquitetura.md` (ADR-009, correção) para a conclusão
+anterior incompleta que isso substitui.
+
+**Pendência do usuário**: gerar um novo build e repetir o processo de subir
+para a Hostinger — o código corrigido está em `main`, mas o artefato
+publicado atualmente na Hostinger ainda é de antes deste fix.
 
 ### Procedimento de deploy
 
@@ -127,3 +140,6 @@ ADR-004 em `docs/Arquitetura.md` para os custos e riscos envolvidos.
   `scripts/preparar-deploy.mjs` e passo de cópia de `public`/`.next/static`
   para `.next/standalone` no script `build`; domínio temporário da Hostinger
   registrado.
+- 2026-12-26 — Causa raiz real do CSS não compilado encontrada e corrigida:
+  `postcss.config.mjs` ausente + tokens de cor sem `@theme` em
+  `app/globals.css`.

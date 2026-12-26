@@ -92,10 +92,23 @@ Após a Fase 2 revelar (via `npm audit`) dezenas de advisories acumulados em
 a ser atualizado para `16.5.3` (igual ao "Meu Amigo José") e deve ser mantido
 em versão patched — `npm audit` entra na checklist padrão do Security
 Specialist a partir de agora. Build de produção usa `next build --webpack`
-(nunca o Turbopack default do Next 16): sem isso, `@apply` do Tailwind em
-CSS falha silenciosamente (sem erro, só warning) e o CSS base não é gerado
-corretamente. Next 16 também renomeou a convenção `middleware.ts` para
-`proxy.ts` — já adotado aqui.
+(nunca o Turbopack default do Next 16). Next 16 também renomeou a convenção
+`middleware.ts` para `proxy.ts` — já adotado aqui.
+
+**Correção (2026-12-26)**: a frase original desta ADR ("sem `--webpack`,
+`@apply` falha silenciosamente") estava **incompleta** — `--webpack` nunca
+corrigiu o processamento de `@apply`/`@tailwind`, só mudou o sintoma de
+"warning visível" (Turbopack) para "falha totalmente silenciosa, CSS
+inválido publicado sem erro nenhum" (webpack sem `postcss.config.mjs`). A
+causa raiz real, só encontrada quando o usuário reportou produção sem
+nenhum estilo, era a ausência de `postcss.config.mjs` (o webpack do Next.js
+só carrega `@tailwindcss/postcss` se esse arquivo existir — confirmado lendo
+`node_modules/next/dist/build/webpack/config/blocks/css/plugins.js`) somada
+à falta de um bloco `@theme` mapeando os tokens de cor do shadcn/ui
+(`--background`, `--border` etc.) para o Tailwind v4. Ambos corrigidos:
+`postcss.config.mjs` criado; `app/globals.css` ganhou `@theme inline` com os
+tokens de cor/raio usados pelos componentes. Detalhes completos em
+`docs/Memoria.md`.
 
 ## Camadas
 
@@ -115,3 +128,5 @@ corretamente. Next 16 também renomeou a convenção `middleware.ts` para
   ADR-008 (admin inicial via script manual, nunca automático).
 - 2026-12-25 — Fase 2 (correção pós-revisão): ADR-009 (`next` atualizado para
   16.5.3 por segurança, build sempre `--webpack`, `proxy.ts`).
+- 2026-12-26 — ADR-009 corrigida: causa raiz real do CSS não compilado era
+  `postcss.config.mjs` ausente + tokens de cor sem `@theme`, não o Turbopack.

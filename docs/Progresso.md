@@ -23,10 +23,16 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   sessão.
   **Atualização 2026-12-26: usuário publicou de fato** em
   `metric-deeppink-squid-10.hostingersite.com` (domínio temporário) e
-  reportou página sem CSS/JS — bug de `output: "standalone"` identificado e
-  corrigido (ver `docs/Infraestrutura.md` e `docs/Memoria.md`); **falta ao
-  usuário gerar um novo build e republicar** para o fix surtir efeito em
-  produção.
+  reportou página sem CSS/JS. Primeiro bug encontrado (`output:
+  "standalone"` sem copiar `public`/`.next/static`) foi corrigido mas não
+  era a causa principal — usuário republicou e o problema persistiu.
+  **Causa raiz real encontrada**: faltava `postcss.config.mjs` (sem ele o
+  Tailwind nunca era processado, só copiado como texto cru) e faltava um
+  bloco `@theme` em `app/globals.css` mapeando os tokens de cor do
+  shadcn/ui. Ambos corrigidos e verificados (CSS servido localmente agora
+  tem classes reais compiladas). Ver `docs/Memoria.md` e `docs/Arquitetura.md`
+  (ADR-009, correção). **Falta ao usuário gerar um novo build e republicar**
+  para o fix surtir efeito em produção.
 - **Fase 2 (Identidade e acesso)**: **concluída e publicada no GitHub**
   (commit `e625dea`, branch `main`). Validator e Security Specialist
   aprovaram após 2 rodadas de correção; testes (lint/typecheck/test/build)
@@ -109,6 +115,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Fase 2 — segunda rodada de Validator + Security Specialist (independentes, sobre o código corrigido) | Validator: REJECTED (3 achados: `docs/Frontend.md` desatualizado, `@next/env` ainda em `15.1.6`, `catch` engolindo erro em `jwtCallback`) → todos corrigidos; Security Specialist: REJECTED (staging area do Git com conteúdo antigo/quebrado, divergente do working tree já corrigido) → `git add -A` reconciliado e staged reconferido. Testes (lint/typecheck/test/build) reverificados após cada correção — todos passando |
 | 2026-12-26 | Fase 2 — confirmação final (terceira rodada) + commit/push | Validator: APPROVED. Security Specialist: APPROVED. Commit `e625dea` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`1cbad10..e625dea`) |
 | 2026-12-26 | Bug de produção: página publicada sem CSS/JS (`output: "standalone"` sem copiar `public`/`.next/static`) | Corrigido: `scripts/preparar-deploy.mjs` criado + `build` atualizado; validado localmente (build, `.next/standalone/public` e `.next/standalone/.next/static` existem, `npm start` + `curl` confirmam CSS em 200); lint/typecheck/test reverificados. Usuário ainda precisa gerar novo build e republicar na Hostinger |
+| 2026-12-26 | Bug de produção persistiu após o fix acima — causa raiz real: `postcss.config.mjs` ausente (Tailwind nunca processado) + tokens de cor sem `@theme` em `app/globals.css` | Corrigido: `postcss.config.mjs` criado; `@theme inline` adicionado com os tokens de cor/raio usados pelos componentes. Verificado inspecionando o CONTEÚDO do CSS compilado (não só status HTTP): zero diretivas `@apply`/`@tailwind` cruas, classes reais presentes (`.flex`, `.border-border`, `.text-foreground`); confirmado também via `npm start` + `curl`. lint/typecheck/test reverificados |
 
 ## Histórico
 
@@ -116,5 +123,6 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 - 2026-12-25 — Fase 2: implementação, incidente (commit não autorizado +
   bugs críticos) e correção registrados; estado atualizado.
 - 2026-12-26 — Fase 2 aprovada (3ª rodada) e publicada no GitHub. Bug de
-  produção (CSS/JS ausentes no deploy real da Hostinger) diagnosticado e
-  corrigido.
+  produção (CSS/JS ausentes no deploy real da Hostinger) diagnosticado;
+  causa raiz real (`postcss.config.mjs` ausente + tokens sem `@theme`)
+  encontrada e corrigida depois que o primeiro fix não resolveu.

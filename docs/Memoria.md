@@ -112,6 +112,52 @@ problemas reais adicionais:
   :<arquivo>` para `auth.ts`, `app/api/auth/[...nextauth]/route.ts` e
   `proxy.ts`.
 
+## Bug de produção — CSS nunca compilado (2026-12-26, causa real)
+
+**O usuário reportou que, mesmo após o fix de `public`/`.next/static` acima,
+o site continuou sem estilo nenhum.** Investigação mais profunda (inspecionar
+o CONTEÚDO do CSS servido, não só o status HTTP) revelou que o fix anterior
+resolvia um problema real mas não era a causa raiz: o arquivo CSS era servido
+com HTTP 200, mas internamente terminava com texto bruto e não processado —
+`@layer utilities{@tailwind utilities}` e `@layer base{*{@apply
+border-border}body{@apply bg-background text-foreground}}` — ou seja, o
+Tailwind v4 nunca realmente compilou nada; os diretivos ficaram ali como
+texto, que o navegador simplesmente ignora (não existe CSS válido chamado
+`@apply`).
+
+**Causa raiz (confirmada lendo o código-fonte do Next.js em
+`node_modules/next/dist/build/webpack/config/blocks/css/plugins.js`,
+função `getPostCssPlugins`)**: o webpack do Next.js só carrega o plugin
+`@tailwindcss/postcss` se existir um arquivo `postcss.config.*` na raiz do
+projeto. Sem esse arquivo, ele cai no fallback `getDefaultPlugins(...)`, que
+**não inclui Tailwind nenhum** — só autoprefixer/postcss-preset-env. O
+projeto nunca teve esse arquivo. Isso também explica, retroativamente, o
+"warning de `@apply` do Turbopack" documentado antes na Fase 2: trocar para
+`--webpack` não corrigiu o problema, só silenciou o aviso (Turbopack
+reclamava; webpack aceitava o `@apply` cru sem erro nenhum e deixava passar
+para o CSS final). **Essa conclusão anterior (ADR-009) estava incompleta.**
+
+**Lição crítica**: `HTTP 200` e "build sem warnings" não provam que o CSS
+está correto — é preciso inspecionar o CONTEÚDO do arquivo gerado (ou
+renderizar a página de verdade) para confirmar que directives como
+`@apply`/`@tailwind` foram realmente substituídas por regras CSS reais.
+
+**Correção**: criado `postcss.config.mjs` na raiz (plugin
+`@tailwindcss/postcss`). Isso revelou um segundo problema, agora como erro
+de build (antes silencioso): `Cannot apply unknown utility class
+border-border` — porque o Tailwind v4 não lê mais `tailwind.config.js` para
+mapear cores; cada token precisa ser registrado via bloco `@theme` em CSS.
+O projeto (padrão shadcn/ui) só declarava `--background`, `--border`, etc.
+como variáveis CSS soltas em `:root`, sem o bloco `@theme inline` que
+registra `--color-background: hsl(var(--background))` etc. como tokens de
+tema do Tailwind. Adicionado esse bloco em `app/globals.css` — build voltou
+a passar, e o CSS final agora tem classes reais (`.flex{display:flex}`,
+`.border-border{border-color:hsl(var(--border))}` etc.), confirmado também
+servindo via `npm start` + `curl`.
+
+**Pendência**: fix no código (`main`), mas ainda precisa de novo
+build+deploy na Hostinger para o CSS aparecer corretamente em produção.
+
 ## Bug de produção — site sem CSS/JS após deploy real (2026-12-26)
 
 O usuário publicou a Fase 2 na Hostinger e reportou a página carregando sem
