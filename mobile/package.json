@@ -1,0 +1,22 @@
+{
+  "name": "circuloapp-mobile",
+  "version": "0.1.0",
+  "description": "CírculoApp — App nativo (React Native + Expo)",
+  "private": true,
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "eject": "expo eject"
+  },
+  "dependencies": {
+    "expo": "^52.0.0",
+    "react": "^19.0.0",
+    "react-native": "^0.76.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "@types/react": "^19.0.0"
+  }
+}
