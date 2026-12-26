@@ -255,7 +255,9 @@ falhas em cascata, todas de configuração de ambiente (nenhuma no código):
    comprometida imediatamente (orientação de trocar a senha no hPanel,
    sem repetir o valor em nenhuma resposta ou arquivo) — mesma regra já
    documentada no início da Fase 2/3 sobre nunca reutilizar um segredo que
-   apareceu em texto puro na conversa.
+   apareceu em texto puro na conversa. **Resolvido**: usuário confirmou a
+   senha trocada no hPanel e atualizada em `MYSQL_PASSWORD` (produção e
+   `.env.local`).
 4. **Depois de tudo corrigido, o primeiro login real funcionou** (conta
    `phenriquemachado26@gmail.com`, já com papel `admin` — a pendência de
    rodar `scripts/provisionar-admin.mjs` nessa conta já estava resolvida de
