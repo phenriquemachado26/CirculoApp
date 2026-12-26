@@ -170,12 +170,52 @@ cliente) e verificam autorização por objeto a cada chamada (RN-PERM-002).
   pelo badge da Sidebar e pelo card "Pessoas Vinculadas" da Visão Geral.
   Notificação só in-app nesta fase, sem email/push.
 
+### `atualizarMinhaLocalizacao(latitude, longitude, precisao?)` — `lib/actions/localizacao.ts`
+
+- Acesso: qualquer conta autenticada com a permissão `mapa` habilitada.
+- Efeito: `INSERT ... ON DUPLICATE KEY UPDATE` idempotente em
+  `localizacoes`, chaveado por `conta_id` (uma linha por conta) — sempre a
+  própria conta da sessão, nunca um `contaId` do cliente (RN-PERM-002).
+- Validação: `latitude` em `[-90, 90]`, `longitude` em `[-180, 180]` —
+  rejeitado sem tocar no banco se fora do intervalo.
+- Chama `revalidatePath("/mapa", "layout")` ao final (mesmo padrão de
+  ADR-014).
+
+### `pararCompartilhamento()` — `lib/actions/localizacao.ts`
+
+- Acesso: qualquer conta autenticada.
+- Efeito: `DELETE FROM localizacoes WHERE conta_id = ?` — apaga a posição
+  salva, não só marca como inativa (RN-MAPA-004, decisão confirmada com o
+  usuário). Quem observava deixa de ver qualquer marcador no próximo
+  polling.
+
+### `minhaLocalizacaoAtual()` — `lib/actions/localizacao.ts`
+
+- Acesso: qualquer conta autenticada.
+- Retorna: se a própria conta está compartilhando agora (existe linha em
+  `localizacoes`) e, se sim, a posição e o horário da última atualização —
+  usado pela tela para saber o estado real ao carregar, sem assumir
+  "desligado" por padrão.
+
+### `listarLocalizacoesVisiveis()` — `lib/actions/localizacao.ts`
+
+- Acesso: qualquer conta autenticada com a permissão `mapa`; retorna `[]`
+  sem lançar quando a permissão não está habilitada.
+- **Autorização por objeto** (RN-MAPA-005): nunca uma consulta geral de
+  posições — sempre `JOIN vinculos v ON v.sharer_conta_id = l.conta_id
+  WHERE v.observer_conta_id = ? AND v.ativo = true`. Só retorna a posição
+  de quem tem, agora, um vínculo ativo em que a conta autenticada é
+  `observer`. Revogar o vínculo (`revogarVinculo`, Fase 4) já basta para
+  que aquele observer específico pare de ver a posição.
+
 ## Autorização por objeto
 
-Nenhum endpoint genérico enumera contas ou vínculos para quem não é admin.
-Toda leitura de uma conta específica verifica que quem pergunta é a própria
-conta ou um admin agindo dentro do escopo de `permissoes` (nunca de dados de
-localização/vínculo, que não existem ainda nesta fase).
+Nenhum endpoint genérico enumera contas, vínculos ou localizações para quem
+não é admin (e, mesmo para admin, nunca para dados de vínculo/localização de
+terceiros — RN-PERM-008, RN-PRIV-002). Toda leitura de uma conta específica
+verifica que quem pergunta é a própria conta, um admin agindo dentro do
+escopo de `permissoes`, ou — no caso de `localizacoes` — tem um vínculo
+ativo como `observer` daquela conta como `sharer` (RN-MAPA-005).
 
 ## Erros
 
@@ -206,3 +246,7 @@ sensível nesse log).
   e as mutações de `lib/actions/vinculos.ts` passam a chamar
   `revalidatePath(..., "layout")` ao final de cada mutação bem-sucedida
   (ADR-014).
+- 2026-12-26 — Fase 5: novo módulo `lib/actions/localizacao.ts` com
+  `atualizarMinhaLocalizacao`, `pararCompartilhamento`,
+  `minhaLocalizacaoAtual` e `listarLocalizacoesVisiveis` (autorização por
+  objeto via vínculo ativo, RN-MAPA-005).

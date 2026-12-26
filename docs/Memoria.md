@@ -555,7 +555,45 @@ perguntar antes de contradizer regra confirmada" não é burocracia — aqui
 evitou implementar (e precisar reverter) uma mudança de superfície de
 ataque de autorização que o usuário, no fim, não queria.
 
-## Correções pós-deploy a partir de testes reais em produção (2026-12-26)
+## Fase 5 (Mapa): decisões de arquitetura confirmadas antes de implementar (2026-12-26)
+
+`docs/Arquitetura.md` já registrava "provedor de mapa a definir (Fase 5)" —
+em vez de escolher sozinho, usei `AskUserQuestion` para confirmar quatro
+decisões antes de escrever qualquer código: provedor de mapa (Leaflet +
+OpenStreetMap, gratuito, venceu Google Maps/Mapbox por não exigir chave de
+API nem ter custo por carregamento), mecanismo de "tempo real" (polling
+periódico no cliente, já que a Hostinger via Phusion Passenger não tem
+infra de conexão persistente e nenhuma outra parte do projeto usa
+WebSocket/SSE), escopo (só web nesta entrega — app nativo seguiria scaffold
+vazio) e comportamento ao pausar o compartilhamento (apagar a posição
+salva, não só marcar como inativa). Todas as quatro foram confirmadas como
+recomendado. Registradas como ADR-016 e RN-MAPA-004/005.
+
+**Gotcha técnico (Leaflet + Next.js App Router + webpack)**:
+
+1. Leaflet acessa `window`/`document` na importação do próprio módulo —
+   quebra o build/SSR com `window is not defined` se o componente que
+   importa `react-leaflet` for renderizado no servidor. Next.js App Router
+   permite `next/dynamic(..., { ssr: false })` só a partir de um **Client
+   Component**, nunca diretamente de um Server Component — por isso o mapa
+   ficou em dois arquivos: `MapaVinculos.tsx` (o mapa de verdade) e
+   `MapaVinculosClient.tsx` (wrapper `"use client"` que faz o `dynamic`
+   import com `ssr: false`), nunca importado diretamente por
+   `app/mapa/page.tsx` (Server Component).
+2. Os ícones padrão de marcador do Leaflet (`marker-icon.png` etc.) usam
+   caminhos relativos que não resolvem depois do bundling do webpack —
+   bug conhecido da biblioteca com qualquer bundler moderno, não específico
+   deste projeto. Mitigado apontando `L.Icon.Default` para URLs do CDN
+   (`unpkg.com/leaflet@<versão instalada>/dist/images/...`) em vez de tentar
+   resolver os assets locais.
+
+Build (`next build --webpack`) e `npm run dev` confirmados sem erro depois
+dessas duas mitigações; teste visual completo do mapa em produção (login
+Google real + GPS real) não foi possível localmente — mesma limitação já
+documentada (`docs/Infraestrutura.md`: MySQL da Hostinger é loopback-only,
+testes locais sempre mockam `lib/db.ts`).
+
+## Continuidade entre ferramentas (Claude Code ↔ Codex)
 
 O usuário alterna entre este ambiente e outra ferramenta ("Codex") para
 desenvolver o mesmo projeto. Antes de considerar uma tarefa concluída em
@@ -607,3 +645,7 @@ suficiente para a outra ferramenta retomar sem perder contexto.
   pelo usuário depois de eu parar e perguntar (contradizia RN-AUTH-007
   confirmada); só a parte de busca + accordion em Configurações
   (RN-PERM-010) foi implementada.
+- 2026-12-26 — Fase 5 (Mapa): decisões de arquitetura (Leaflet/OpenStreetMap,
+  polling, escopo só web, apagar posição ao pausar) confirmadas via
+  `AskUserQuestion` antes de implementar; gotcha de SSR/ícones do Leaflet
+  com webpack registrado.

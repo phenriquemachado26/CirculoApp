@@ -10,17 +10,19 @@ CirculoApp/
 │   ├── page.tsx              # Tela de login, duas colunas (T-01)
 │   ├── not-found.tsx         # Erro 404 amigável (T-01)
 │   ├── visao-geral/          # RequerLogin → dashboard com indicadores reais (T-06)
-│   ├── mapa/                 # RequerLogin → aviso → shell (T-02)
+│   ├── mapa/                 # RequerLogin → aviso → tela real de localização (T-02, Fase 5)
 │   ├── pessoas/               # RequerLogin → aviso → tela real de vínculos (T-03, Fase 4)
 │   ├── perfil/                # RequerLogin → aviso → PerfilForm real (T-04)
 │   └── configuracoes/         # RequerLogin → restrito (não-admin) → painel (T-05)
 ├── components/                # RequerLogin, PerfilForm, Header (identidade+logout), Sidebar (menu lateral), etc.
 │   ├── pessoas/ConviteForm.tsx # formulário de convite por email (Client Component, Fase 4)
-│   └── configuracoes/ListaContasPermissoes.tsx # busca + accordion de contas (Client Component, RN-PERM-010)
+│   ├── configuracoes/ListaContasPermissoes.tsx # busca + accordion de contas (Client Component, RN-PERM-010)
+│   └── mapa/                 # CompartilharLocalizacao (toggle), MapaVinculosClient → MapaVinculos (Leaflet, Fase 5)
 ├── lib/perfil/avatares.ts     # catálogo fixo de 15 avatares familiares (AV01-AV15)
 ├── lib/actions/auth.ts        # Server Action de logout (sairAction), para o Header client
 ├── lib/actions/dashboard.ts   # obterResumoConta — dados reais para a Visão Geral
 ├── lib/actions/vinculos.ts    # convites, vínculos direcionais, bloqueio (Fase 4)
+├── lib/actions/localizacao.ts # compartilhar/parar/listar localização, autorização por objeto (Fase 5)
 ├── mobile/                    # scaffold Expo (vazio nesta fase — ADR-002)
 ├── docs/                      # governança documental (este diretório)
 └── .claude/plans/             # planos de execução por tarefa
@@ -83,8 +85,8 @@ Admin inicial: NUNCA criado pelo login. Só por
 `scripts/provisionar-admin.mjs`, rodado manualmente (ADR-008).
 ```
 
-Nenhuma rota lê localização ou vínculo de terceiros nesta fase — isso começa
-nas Fases 4/5. Perfil (dados da própria conta) já é real desde a Fase 3.
+Vínculos (Fase 4) e localização (Fase 5) já são reais. Perfil (dados da
+própria conta) já é real desde a Fase 3.
 
 ## Fluxo de vínculos (Fase 4, RN-VINCULO-005/006/007)
 
@@ -117,6 +119,34 @@ Sidebar mostra contagem de convites pendentes ao lado de "Pessoas"
    fase); Visão Geral (T-06) mostra card "Pessoas Vinculadas" com o resumo.
 ```
 
+## Fluxo de localização (Fase 5, RN-MAPA-001/002/003/004/005)
+
+```text
+Conta com permissão "mapa" → /mapa → CompartilharLocalizacao (toggle)
+   ├── Liga → navigator.geolocation.watchPosition() no navegador
+   │     → a cada posição nova (throttle ~10s) → atualizarMinhaLocalizacao()
+   │     → upsert em localizacoes (uma linha por conta, chave = conta_id)
+   └── Desliga → pararCompartilhamento() → DELETE da própria linha
+         → quem observava para de ver o marcador imediatamente (RN-MAPA-004)
+
+Conta com vínculo ativo como observer → /mapa → MapaVinculosClient
+   → listarLocalizacoesVisiveis() (JOIN vinculos WHERE observer_conta_id = eu
+     AND ativo = true) → autorização por objeto (RN-MAPA-005), nunca uma
+     consulta geral de posições
+   → MapaVinculos (Leaflet + OpenStreetMap) renderiza um marcador por pessoa,
+     com popup de nome + "última atualização"
+   → polling a cada 20s enquanto a página estiver aberta (sem WebSocket/SSE,
+     ADR-016) — "tempo real" aqui é busca periódica, não push
+
+revogarVinculo() (já existente, Fase 4) já basta para aquele observer
+   específico parar de ver a posição — nenhuma lógica adicional precisa
+   tocar em `localizacoes`.
+
+Escopo desta entrega: só web. App nativo (mobile/) segue scaffold vazio —
+background real fica para quando as contas Apple/Google Developer
+existirem (ADR-004).
+```
+
 ## Histórico
 
 - 2026-12-25 — Criação do documento na Fase 1.
@@ -141,3 +171,7 @@ Sidebar mostra contagem de convites pendentes ao lado de "Pessoas"
   (`ListaContasPermissoes`, RN-PERM-010), pensando em telas com muitas
   contas. Alterar papel (usuario/admin) pela interface foi pedido junto,
   mas recusado pelo usuário ao ser perguntado — RN-AUTH-007 inalterada.
+- 2026-12-26 — Fase 5 (Mapa): `/mapa` deixa de ser shell e passa a ter
+  compartilhamento real de localização (Leaflet + OpenStreetMap, polling);
+  novo `lib/actions/localizacao.ts` e `components/mapa/`; nova tabela
+  `localizacoes`. Autorização por objeto via vínculo ativo (RN-MAPA-005).

@@ -490,6 +490,72 @@ conta — para onde o logo do `Header` sempre aponta.
 uma das três funcionalidades com permissão individual (RN-PERM-001), é o
 dashboard padrão pós-login.
 
+### 10. `CompartilharLocalizacao` (components/mapa/CompartilharLocalizacao.tsx) — Fase 5
+
+**Propósito:** Toggle "ligar/desligar" o próprio compartilhamento de
+localização (RN-MAPA-001/004), com captura pelo navegador.
+
+**Features:**
+- Client Component. Ao ligar, chama `navigator.geolocation.watchPosition`
+  (`enableHighAccuracy: true`) e envia a posição para
+  `atualizarMinhaLocalizacao` com throttle de 10s (mesmo que o navegador
+  dispare eventos mais frequentes) — evita sobrecarregar o servidor sem
+  prometer mais precisão de "tempo real" do que isso.
+- Ao desligar, chama `navigator.geolocation.clearWatch` e
+  `pararCompartilhamento()` (RN-MAPA-004: apaga a posição salva).
+- Se a conta já estava compartilhando ao carregar a página (prop
+  `compartilhandoInicial`, vinda de `minhaLocalizacaoAtual()` no servidor),
+  retoma a captura automaticamente — o consentimento no app já tinha sido
+  dado antes, só falta a permissão do navegador continuar válida.
+- Trata erro de permissão do navegador negada (`PERMISSION_DENIED`) com
+  mensagem própria — distinto do consentimento dentro do app (RN-MAPA-003).
+- Mostra "Última atualização: há X min" (honestidade sobre não ser
+  rastreamento garantido em segundo plano — RN-PRIV-001).
+
+**Props:**
+```ts
+{
+  compartilhandoInicial: boolean;
+  atualizadoEmInicial: string | null;
+}
+```
+
+**Uso:** `app/mapa/page.tsx`, com os valores iniciais vindos de
+`minhaLocalizacaoAtual()` (Server Action).
+
+### 11. `MapaVinculosClient` → `MapaVinculos` (components/mapa/) — Fase 5
+
+**Propósito:** Mapa com a última posição conhecida de cada pessoa com
+vínculo ativo em que a conta é `observer` (RN-MAPA-002/005).
+
+**Features:**
+- `MapaVinculosClient` (Client Component) usa
+  `next/dynamic(() => import("./MapaVinculos"), { ssr: false })` — Leaflet
+  acessa `window`/`document` na importação do módulo, o que quebra em SSR;
+  `ssr: false` só é permitido a partir de um Client Component, nunca
+  diretamente de um Server Component como `app/mapa/page.tsx` (por isso o
+  wrapper existe como arquivo separado).
+- `MapaVinculos` (Leaflet + `react-leaflet`, só carregado no cliente):
+  um `Marker` por pessoa, popup com nome + "última atualização"; ícone
+  padrão do Leaflet apontado para URLs do CDN unpkg (bug conhecido do
+  Leaflet com bundlers — ver `docs/Memoria.md`).
+- Polling a cada 20s (`listarLocalizacoesVisiveis()`) enquanto a página
+  estiver aberta — "tempo real" aqui é busca periódica, não WebSocket/SSE
+  (ADR-016).
+- Estado vazio: "Quando alguém com vínculo ativo compartilhar a localização
+  com você, ela aparecerá aqui." quando a lista estiver vazia.
+
+**Props:**
+```ts
+{
+  pessoasIniciais: LocalizacaoPessoa[]; // de lib/actions/localizacao.ts
+}
+```
+
+**Uso:** `app/mapa/page.tsx`, com os dados iniciais vindos de
+`listarLocalizacoesVisiveis()` no servidor (evita tela vazia até o primeiro
+poll do cliente).
+
 ## Acessibilidade
 
 ### Contraste
@@ -573,3 +639,7 @@ Testado com https://webaim.org/resources/contrastchecker/
 - 2026-12-26 — RN-PERM-010: novo `ListaContasPermissoes` (busca por email +
   accordion, uma conta expandida por vez) em `app/configuracoes/page.tsx`,
   a pedido do usuário pensando em telas com muitas contas.
+- 2026-12-26 — Fase 5 (Mapa): novos `CompartilharLocalizacao` (toggle de
+  compartilhamento) e `MapaVinculosClient`/`MapaVinculos` (Leaflet +
+  OpenStreetMap, polling a cada 20s) em `components/mapa/`; `/mapa` deixa
+  de ser shell.

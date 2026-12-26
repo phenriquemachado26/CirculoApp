@@ -1,8 +1,13 @@
-import CardEmConstrucao from "@/components/CardEmConstrucao";
 import AvisoAguardandoLiberacao from "@/components/AvisoAguardandoLiberacao";
 import RequerLogin from "@/components/RequerLogin";
+import CompartilharLocalizacao from "@/components/mapa/CompartilharLocalizacao";
+import MapaVinculosClient from "@/components/mapa/MapaVinculosClient";
 import { auth } from "@/auth";
 import { verificarPermissao } from "@/lib/auth/permissoes";
+import {
+  minhaLocalizacaoAtual,
+  listarLocalizacoesVisiveis,
+} from "@/lib/actions/localizacao";
 
 export const dynamic = "force-dynamic";
 
@@ -26,16 +31,29 @@ export default async function MapaPage() {
     return <AvisoAguardandoLiberacao funcionalidade="Mapa" />;
   }
 
-  // Permissão liberada: mostrar o shell (ainda em construção, dado real vem na Fase 5)
+  const [minhaLocalizacao, pessoasVisiveis] = await Promise.all([
+    minhaLocalizacaoAtual(),
+    listarLocalizacoesVisiveis(),
+  ]);
+
   return (
     <div className="px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl">
-        <h1 className="text-3xl font-bold mb-8">Mapa</h1>
-        <CardEmConstrucao
-          titulo="Mapa de Localização"
-          descricao="Visualize a localização em tempo real de pessoas vinculadas no seu círculo de confiança. Esta funcionalidade será desenvolvida com o suporte a mapas interativos e atualizações em tempo real."
-          fase="Fase 5"
+      <div className="mx-auto max-w-5xl space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold mb-2">Mapa</h1>
+          <p className="text-muted-foreground">
+            Compartilhamento voluntário de localização com quem tem vínculo
+            ativo com você — só a última posição conhecida, sem histórico de
+            trajetos.
+          </p>
+        </div>
+
+        <CompartilharLocalizacao
+          compartilhandoInicial={minhaLocalizacao.compartilhando}
+          atualizadoEmInicial={minhaLocalizacao.atualizadoEm}
         />
+
+        <MapaVinculosClient pessoasIniciais={pessoasVisiveis} />
       </div>
     </div>
   );

@@ -165,6 +165,29 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   (`tests/unit/lista-contas-permissoes.test.tsx`), 53/53 no total.
   lint/typecheck/test/build reverificados.
 
+- **Fase 5 (Mapa) — web, 2026-12-26**: **implementada e testada, commit/push
+  ainda pendente neste registro.** Decisões de arquitetura (provedor de
+  mapa, mecanismo de atualização, escopo, comportamento ao pausar)
+  confirmadas via `AskUserQuestion` antes de implementar — ver ADR-016 em
+  `docs/Arquitetura.md`. Escopo: nova migração
+  `db/migrations/004-localizacao.sql` (tabela `localizacoes`, uma linha por
+  conta compartilhando agora); novo módulo `lib/actions/localizacao.ts`
+  (`atualizarMinhaLocalizacao`, `pararCompartilhamento`,
+  `minhaLocalizacaoAtual`, `listarLocalizacoesVisiveis` — autorização por
+  objeto via vínculo ativo, RN-MAPA-005); `app/mapa/page.tsx` reescrita de
+  shell para tela real; novos `components/mapa/CompartilharLocalizacao.tsx`
+  (toggle, captura via `navigator.geolocation.watchPosition`) e
+  `MapaVinculosClient`/`MapaVinculos` (Leaflet + OpenStreetMap, polling a
+  cada 20s). Novas dependências: `leaflet`, `react-leaflet`,
+  `@types/leaflet`. 8 testes novos (`tests/unit/localizacao.test.ts`),
+  61/61 no total. lint/typecheck/test/build reverificados (build confirma
+  que a mitigação de SSR do Leaflet funciona — sem `window is not
+  defined`). **Limitação conhecida**: teste visual completo do mapa em
+  produção (login Google real + GPS real do navegador) não foi possível
+  localmente — mesma limitação de sempre (MySQL da Hostinger é
+  loopback-only). App nativo (`mobile/`) continua fora de escopo — ver
+  backlog da Fase 5 abaixo.
+
 ## Backlog (próximos passos, nesta ordem)
 
 1. Fase 1 — Fundação publicável: scaffold Next.js/Tailwind/shadcn/ui, home
@@ -180,9 +203,12 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
    (sem email/push) e apelido/avatar por vínculo fora de escopo. Telas
    nativas de convite/pessoas seguem pendentes (app `mobile/` ainda scaffold
    vazio).
-5. Fase 5 — Mapa: schema de localização, API com autorização por objeto,
-   atualização em tempo real; + permissões de localização em segundo plano no
-   app nativo, fila de envio offline, testes em dispositivo físico.
+5. ~~Fase 5 — Mapa (web): schema de localização, API com autorização por
+   objeto, atualização em tempo real (polling).~~ **Concluída, só web
+   (2026-12-26)**. Pendente, fora do escopo desta entrega: permissões de
+   localização em segundo plano no app nativo, fila de envio offline,
+   testes em dispositivo físico (depende de contas Apple/Google Developer
+   ainda não compradas — ver ADR-004).
 6. Fase 6 — PWA/passkeys web + submissão às lojas (TestFlight, Play Store).
 7. Fase 7 — Preparação operacional: segurança, privacidade, retenção, backups,
    observabilidade, carga, piloto consentido.
@@ -205,10 +231,15 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   de ação adicional nesta tarefa).
 - **Fase 4**: aplicar `db/migrations/003-vinculos.sql` contra o MySQL de
   produção da Hostinger (via phpMyAdmin, mesmo processo das migrações 001/
-  002) — **pendente**, bloqueia só o funcionamento real da Fase 4 em
-  produção, não o push/deploy do código em si (sem as tabelas, as Server
-  Actions de `lib/actions/vinculos.ts` falhariam em runtime ao tentar
-  consultar `convites`/`vinculos`/`bloqueios`).
+  002) — **status incerto**: o usuário relatou um vínculo real criado com
+  sucesso entre duas contas em produção nesta mesma sessão, o que sugere
+  que a migração já foi aplicada (sem as tabelas, `/pessoas` erraria por
+  completo) — mas isso nunca foi confirmado explicitamente; confirmar com
+  o usuário antes de assumir resolvido.
+- **Fase 5**: aplicar `db/migrations/004-localizacao.sql` contra o MySQL de
+  produção da Hostinger (via phpMyAdmin, mesmo processo das migrações
+  anteriores) — **pendente**, bloqueia só o funcionamento real de `/mapa`
+  em produção, não o push/deploy do código em si.
 
 ## Pendências técnicas (baixa prioridade, não bloqueiam a Fase 2)
 
@@ -256,6 +287,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Correção: `db/migrations/003-vinculos.sql` rejeitada pelo editor SQL do phpMyAdmin (5 erros nas linhas de `CHECK` sem nome) | Corrigido nomeando as três constraints `CHECK` com `CONSTRAINT chk_... CHECK (...)` |
 | 2026-12-26 | Correções pós-deploy: botões de vínculo "sem efeito" (faltava `revalidatePath`), `/configuracoes` escondendo contas já liberadas (RN-PERM-008), Sidebar sem filtro por permissão (nova RN-PERM-009), logout voltando para a página atual em vez da Home, Google sem seletor de conta | Implementado diretamente por mim a partir de 5 bugs reportados um a um pelo usuário testando em produção com duas contas Google; lint/typecheck/test (48/48)/build reverificados; documentação sincronizada nos 11 documentos de governança. Commit `ac4d156` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`9d98ee1..ac4d156`) — dispara deploy real na Hostinger (ADR-010) |
 | 2026-12-26 | Configurações: busca por email + accordion (RN-PERM-010); alterar papel usuario/admin pela interface foi recusado pelo usuário via `AskUserQuestion` (mantém RN-AUTH-007) | Novo `components/configuracoes/ListaContasPermissoes.tsx`; 5 testes novos, 53/53 no total; lint/typecheck/test/build reverificados; documentação sincronizada. Commit `74b12f0` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`753da9c..74b12f0`) — dispara deploy real na Hostinger (ADR-010) |
+| 2026-12-26 | Fase 5 — Mapa (só web): schema de localização, Server Actions com autorização por objeto, tela real com Leaflet/OpenStreetMap e polling | Decisões de arquitetura confirmadas via `AskUserQuestion` antes de implementar (ADR-016). Implementado diretamente por mim: `db/migrations/004-localizacao.sql`, `lib/actions/localizacao.ts`, `app/mapa/page.tsx` reescrita, `components/mapa/` (CompartilharLocalizacao, MapaVinculosClient/MapaVinculos). 8 testes novos, 61/61 no total. lint/typecheck/test/build reverificados (build confirma mitigação de SSR do Leaflet). Teste visual real (login Google + GPS) não possível localmente |
 
 ## Histórico
 
@@ -300,3 +332,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 - 2026-12-26 — RN-PERM-010: busca por email + accordion em Configurações
   (`ListaContasPermissoes`); pedido de alterar papel pela interface recusado
   pelo usuário ao ser perguntado, RN-AUTH-007 inalterada.
+- 2026-12-26 — Fase 5 (Mapa, só web) implementada: Leaflet + OpenStreetMap,
+  polling periódico, schema `localizacoes`, autorização por objeto via
+  vínculo ativo (RN-MAPA-004/005, ADR-016); documentação sincronizada nos
+  11 documentos de governança.

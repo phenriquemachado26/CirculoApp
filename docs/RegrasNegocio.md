@@ -175,6 +175,23 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   sem histórico de trajetos, geofencing, alertas de deslocamento ou exportação.
 - **RN-MAPA-003** `confirmada` — Permissão do sistema operacional é necessária
   mas não substitui o consentimento do titular dentro do app.
+- **RN-MAPA-004** `confirmada` (Fase 5, 2026-12-26, confirmação explícita do
+  usuário via `AskUserQuestion`) — Ao pausar/desativar o compartilhamento da
+  própria localização, a posição salva é **apagada** do banco (não só
+  marcada como inativa) — quem observava deixa de ver qualquer marcador
+  imediatamente, e nenhuma coordenada antiga permanece armazenada. Retomar o
+  compartilhamento depois exige uma nova captura do navegador, não restaura
+  a posição anterior. Rastreabilidade: `lib/actions/localizacao.ts`
+  (`pararCompartilhamento`), `tests/unit/localizacao.test.ts`.
+- **RN-MAPA-005** `confirmada` (Fase 5, 2026-12-26) — Autorização por objeto:
+  quem observa só vê a posição de uma conta que tem, no momento da consulta,
+  um vínculo ativo em que ela é `observer` daquela conta como `sharer`
+  (reaproveita `vinculos.ativo`, mesma relação da Fase 4 — RN-VINCULO-001/
+  002). Nunca existe uma consulta "todas as posições do sistema"; revogar o
+  vínculo (`revogarVinculo`, já existente) interrompe a visibilidade daquele
+  observer específico, sem precisar de nenhuma ação adicional em
+  `localizacoes`. Rastreabilidade: `lib/actions/localizacao.ts`
+  (`listarLocalizacoesVisiveis`).
 
 ## Privacidade e promessas de rastreamento (RN-PRIV)
 
@@ -196,10 +213,16 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   logo e escondendo o menu) só para repetir informação (email/papel) que já
   aparece no `Header` em qualquer tela. Rota inexistente mostra erro amigável
   com retorno à home. Não simular autenticação real.
-- **T-02 — Mapa (shell, Fase 1→3)** `confirmada` — Sem sessão: `RequerLogin`
+- **T-02 — Mapa (Fase 5, funcional)** `confirmada` — Sem sessão: `RequerLogin`
   (RN-AUTH-008). Com sessão e sem permissão: aviso de aguardando liberação
-  (RN-PERM-005). Com permissão: shell ainda demonstrativo — mapa real e dados
-  de localização entram na Fase 5.
+  (RN-PERM-005). Com permissão: tela real — painel "Minha localização" (liga/
+  desliga o próprio compartilhamento, captura pelo navegador enquanto a
+  página estiver aberta, RN-PRIV-001) e um mapa (Leaflet/OpenStreetMap) com a
+  última posição conhecida de cada pessoa com vínculo ativo em que a conta é
+  `observer` (RN-MAPA-005), atualizado por polling periódico no cliente.
+  Pausar apaga a posição salva (RN-MAPA-004). Ver RN-MAPA-001 a 005.
+  Rastreabilidade: `app/mapa/page.tsx`, `lib/actions/localizacao.ts`,
+  `components/mapa/`.
 - **T-03 — Pessoas vinculadas (Fase 4, funcional)** `confirmada` — Sem sessão:
   `RequerLogin`. Com sessão e sem permissão: aviso de aguardando liberação.
   Com permissão: tela real com formulário de convite por email
@@ -271,8 +294,14 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   por vínculo, RN-VINCULO-003, segue fora de escopo nesta entrega — pessoas
   são exibidas pelo próprio `perfis.nome_exibicao`/`apelido`/email, não por
   um apelido atribuído por quem observa).
-- `E-LOCALIZACAO_ATUAL`, `E-NOTIFICACAO`, `E-CREDENCIAL_WEBAUTHN` — ainda
-  `a definir`, schema entra nas Fases 5/6. Notificação in-app de convite
+- **E-LOCALIZACAO_ATUAL** `confirmada` (Fase 5) —
+  `localizacoes(conta_id PK/FK→contas.id, latitude, longitude, precisao
+  NULL, atualizado_em)`. Uma linha por conta **atualmente** compartilhando;
+  ausência de linha = não está compartilhando (RN-MAPA-001/004) — nunca
+  histórico, só a última posição (RN-MAPA-002). Ver
+  `db/migrations/004-localizacao.sql`.
+- `E-NOTIFICACAO`, `E-CREDENCIAL_WEBAUTHN` — ainda
+  `a definir`, schema entra na Fase 6. Notificação in-app de convite
   pendente (contagem) já existe (RN-VINCULO-005), mas é derivada de
   `convites`/`contarConvitesPendentes`, sem entidade própria — email/push
   ficam para quando `E-NOTIFICACAO` for definida.
@@ -386,3 +415,10 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   alterar papel (usuario/admin) pela interface foi recusado pelo usuário ao
   ser perguntado — RN-AUTH-007 permanece inalterada (promoção só via
   script manual).
+- 2026-12-26 — Fase 5 (Mapa): RN-MAPA-004/005 adicionadas (pausar apaga a
+  posição salva; autorização por objeto via vínculo ativo); E-LOCALIZACAO_ATUAL
+  confirmada com schema real; T-02 atualizada de shell para tela funcional
+  (Leaflet/OpenStreetMap + polling). Decisões de arquitetura (provedor de
+  mapa, mecanismo de atualização, escopo só web) confirmadas via
+  `AskUserQuestion` antes de implementar — ver ADR-016 em
+  `docs/Arquitetura.md`.

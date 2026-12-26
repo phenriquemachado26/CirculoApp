@@ -266,6 +266,48 @@ acessar a URL diretamente continua mostrando o aviso de "aguardando
 liberação" (RN-PERM-005) — a checagem de autorização no servidor
 (RN-PERM-002) não muda.
 
+### ADR-016 — Fase 5: Leaflet + OpenStreetMap; atualização por polling, não WebSocket/SSE
+
+Decisões confirmadas com o usuário via `AskUserQuestion` antes de implementar
+(a ADR-012 já registrava "provedor de mapa a definir" — resolvida aqui):
+
+- **Provedor de mapa: Leaflet + OpenStreetMap** (`leaflet` + `react-leaflet`),
+  em vez de Google Maps ou Mapbox — gratuito, sem chave de API, sem custo por
+  carregamento, mesmo espírito de redução de custo/risco já seguido no
+  projeto (ADR-001/003). Next.js App Router exige carregar o mapa só no
+  cliente: `components/mapa/MapaVinculos.tsx` (o mapa de verdade) só é
+  importado via `next/dynamic(..., { ssr: false })`, a partir de um wrapper
+  Client Component (`MapaVinculosClient.tsx`) — `ssr: false` não é permitido
+  diretamente num Server Component (`app/mapa/page.tsx`), só a partir de um
+  Client Component. Sem esse cuidado, o build quebra com `window is not
+  defined` (Leaflet acessa `window`/`document` na importação do módulo).
+- **Atualização "em tempo real" via polling periódico no cliente** (a cada
+  20s), não WebSocket/SSE — a Hostinger roda o app via Phusion Passenger
+  (shared hosting, sem processo dedicado para conexão persistente), e
+  nenhuma outra parte do projeto usa WebSocket/SSE; polling é consistente
+  com o padrão já usado (badge de convites, Visão Geral) e não introduz
+  infraestrutura nova.
+- **Escopo desta entrega: só web.** App nativo (`mobile/`) continua scaffold
+  vazio — background location real depende de contas Apple/Google Developer
+  ainda não compradas (ADR-004). A captura no navegador usa
+  `navigator.geolocation.watchPosition` só enquanto a aba `/mapa` estiver
+  aberta, sem prometer rastreamento em segundo plano (RN-PRIV-001).
+- **Pausar/desativar o compartilhamento apaga a posição salva** no banco
+  (`DELETE`, não um `ativo = false`) — decisão confirmada com o usuário,
+  registrada como RN-MAPA-004 em `docs/RegrasNegocio.md`.
+
+**Autorização por objeto**: `listarLocalizacoesVisiveis()` nunca faz uma
+consulta geral de posições — sempre `JOIN vinculos ... WHERE
+observer_conta_id = ? AND ativo = true`, reaproveitando a mesma tabela e
+relação `vinculos` da Fase 4 (RN-VINCULO-001/002). Revogar um vínculo
+(`revogarVinculo`, já existente) já basta para que aquele observer pare de
+ver a posição, sem precisar de nenhuma lógica adicional em `localizacoes`.
+
+Nova tabela `localizacoes` (`db/migrations/004-localizacao.sql`): uma linha
+por conta *atualmente* compartilhando (chave primária `conta_id`, não um
+`id` próprio) — ausência de linha já expressa "não está compartilhando",
+sem precisar de uma coluna booleana separada.
+
 ## Camadas
 
 - **Apresentação**: `app/` (Next.js App Router), componentes em `components/`.
@@ -276,7 +318,7 @@ liberação" (RN-PERM-005) — a checagem de autorização no servidor
 - **Persistência**: MySQL via `mysql2/promise`, pool em `lib/db.ts` — a partir
   da Fase 2.
 - **Integrações externas**: Google OAuth (Fase 2), biometria/WebAuthn (Fase 2/6),
-  provedor de mapa a definir (Fase 5).
+  Leaflet + OpenStreetMap (Fase 5, ADR-016).
 
 ## Histórico
 
@@ -306,3 +348,9 @@ liberação" (RN-PERM-005) — a checagem de autorização no servidor
   para `listarTodasContas` (RN-PERM-008 — uma conta já aprovada não podia
   sumir da tela de Configurações); login Google ganhou seletor de contas;
   logout passa a sempre voltar para a tela principal.
+- 2026-12-26 — ADR-016: Fase 5 (Mapa) — Leaflet + OpenStreetMap (sem custo,
+  sem chave de API), atualização por polling periódico no cliente (sem
+  WebSocket/SSE), escopo só web nesta entrega, pausar apaga a posição salva
+  (RN-MAPA-004). Nova tabela `localizacoes`
+  (`db/migrations/004-localizacao.sql`). Autorização por objeto via vínculo
+  ativo (RN-MAPA-005), reaproveitando `vinculos` da Fase 4.

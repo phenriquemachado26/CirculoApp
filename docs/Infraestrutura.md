@@ -90,6 +90,19 @@ em `.env.local` (nunca versionado).
   campos opcionais `nome_exibicao`/`apelido`/`avatar_slug`). **Aplicada em
   produção (2026-12-26)**: usuário rodou via phpMyAdmin do hPanel; tabela
   confirmada existente (vazia até o primeiro uso do formulário de perfil).
+- Migração da Fase 4: `db/migrations/003-vinculos.sql` — `convites`,
+  `vinculos`, `bloqueios`. Constraints `CHECK` nomeadas explicitamente
+  (`CONSTRAINT chk_... CHECK (...)`), nunca soltas — o editor SQL do
+  phpMyAdmin rejeita `CHECK (...)` sem nome (ver `docs/Memoria.md`).
+  **Pendência**: confirmar com o usuário se já foi aplicada em produção.
+- Migração da Fase 5: `db/migrations/004-localizacao.sql` — tabela
+  `localizacoes` (uma linha por conta `conta_id` PK/FK, `latitude`,
+  `longitude`, `precisao` opcional, `atualizado_em`). Ausência de linha =
+  conta não está compartilhando localização agora (RN-MAPA-001/004).
+  **Ainda não aplicada em produção** — precisa ser colada no editor SQL do
+  phpMyAdmin do hPanel, mesmo processo das migrações 001-003, antes de
+  `/mapa` funcionar de verdade em produção (sem a tabela, as Server Actions
+  de `lib/actions/localizacao.ts` falhariam em runtime).
 
 ## Provisionamento do administrador inicial
 
@@ -191,3 +204,7 @@ ADR-004 em `docs/Arquitetura.md` para os custos e riscos envolvidos.
 - 2026-12-26 — Primeiro login real em produção: migração aplicada e admin
   confirmados; registrado o alerta sobre nunca copiar `.env.local` inteiro
   para o painel de produção (`AUTH_URL`/`MYSQL_*` são placeholders locais).
+- 2026-12-26 — Fase 4: migração `003-vinculos.sql` documentada (constraints
+  `CHECK` nomeadas, obrigatório para o editor SQL do phpMyAdmin). Fase 5:
+  nova migração `004-localizacao.sql` (tabela `localizacoes`), ainda não
+  aplicada em produção.
