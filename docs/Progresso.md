@@ -93,7 +93,11 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   `app/configuracoes/page.tsx` padronizadas para os tokens do design system;
   padding lateral reduzido em todas as páginas pós-login. 13 novos testes
   (`tests/unit/contas.test.ts`, `tests/unit/permissoes-acao.test.ts`).
-- **Fase 4 (Vínculos) + melhorias de UI (2026-12-26)**: **concluída**,
+- **Fase 4 (Vínculos) + melhorias de UI (2026-12-26)**: **concluída e
+  publicada no GitHub** (commit `8fc809d`, branch `main` — dispara deploy
+  real na Hostinger, ADR-010; `db/migrations/003-vinculos.sql` ainda
+  **precisa ser aplicada manualmente** via phpMyAdmin, ver pendências
+  abaixo).
   Validator e Security Specialist aprovaram após 1 rodada de correção cada
   (Validator: faltavam testes de caminho feliz de bloqueio/desbloqueio e de
   direcionalidade de `listarVinculos`; Security Specialist: `enviarConvite`
@@ -205,6 +209,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Bug visto pelo usuário no deploy real: logar e acessar `/` mostrava de novo a tela de marca/login (agora duplicando o logo do novo `Header`/`Sidebar` em volta) | Corrigido: `app/page.tsx` redireciona (`redirect("/visao-geral")`) conta autenticada, removido o branch antigo "Bem-vindo(a) de volta"/Sair (já coberto pelo `Header`). lint/typecheck/test/build reverificados. Commit `039eb11` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` |
 | 2026-12-26 | Fase 4 — Vínculos (convites, aceite direcional, reciprocidade automática, bloqueio/desbloqueio, revogação, badge de pendências) + melhorias de UI (espaçamento lateral, organização de campos) | Fluxo de negócio detalhado pelo usuário via `AskUserQuestion` antes de implementar. Implementado diretamente por mim: migração `003-vinculos.sql`, `lib/actions/vinculos.ts`, `lib/auth/contas.ts` (`resolverConvitesPendentes`), `app/pessoas/page.tsx` reescrita, `ConviteForm`, badge na Sidebar/Header/Visão Geral, reorganização de espaçamento/grid em Mapa/Perfil/Configurações/Visão Geral. 20 testes novos + 2 ajustados. lint/typecheck/test (43/43)/build verificados |
 | 2026-12-26 | Fase 4 — Validator e Security Specialist independentes (subagentes Sonnet) | Validator: REJECTED (sem teste de caminho feliz de `bloquearConta`/`desbloquear` nem de direcionalidade de `listarVinculos`) → `tests/unit/vinculos.test.ts` ganhou os 3 casos faltantes. Security Specialist: REJECTED severidade média (`enviarConvite` vazava, por mensagem e por contagem de consultas diferentes, se o email já tinha conta/vínculo ativo — violação pontual de RN-VINCULO-004) → mensagem de sucesso unificada e consultas equalizadas entre os ramos (sentinela de conta inexistente), com teste de regressão comparando os três cenários. lint/typecheck/test (43/43)/build reverificados após cada correção |
+| 2026-12-26 | Fase 4 — commit e push final | lint/typecheck/test (43/43)/build reverificados por mim uma última vez antes do push. Commit `8fc809d` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`c669d90..8fc809d`) — dispara deploy real na Hostinger (ADR-010). Migração `003-vinculos.sql` ainda precisa ser aplicada manualmente via phpMyAdmin |
 
 ## Histórico
 
