@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
 import { auth } from "@/auth";
+import { obterPerfil } from "@/lib/actions/perfil";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -24,12 +25,30 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const session = await auth();
+  const perfil = session?.user ? await obterPerfil() : null;
 
   return (
     <html lang="pt-BR" className={inter.variable}>
       <body className="font-sans">
-        <Header temSessao={!!session} />
-        {children}
+        {session?.user ? (
+          <>
+            <Header
+              nome={
+                perfil?.nome_exibicao ||
+                perfil?.apelido ||
+                session.user.name ||
+                session.user.email ||
+                "Conta"
+              }
+              email={session.user.email ?? ""}
+              papel={session.user.papel}
+              avatarSlug={perfil?.avatar_slug ?? null}
+            />
+            <main className="min-h-screen pt-16 md:pl-60">{children}</main>
+          </>
+        ) : (
+          children
+        )}
       </body>
     </html>
   );

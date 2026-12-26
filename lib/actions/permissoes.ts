@@ -148,3 +148,49 @@ export async function atualizarPermissao(
     throw new Error("Erro ao atualizar permissão. Tente novamente.");
   }
 }
+
+export interface EstatisticasSistema {
+  totalContas: number;
+  totalContasComPendencia: number;
+  totalAdmins: number;
+}
+
+/**
+ * Indicadores agregados do sistema, para o dashboard "Visão Geral".
+ * Acesso: só papel = admin. Expõe apenas contagens (nunca dados individuais
+ * de outras contas, como email ou localização).
+ */
+export async function obterEstatisticasSistema(): Promise<EstatisticasSistema> {
+  const session = await auth();
+
+  if (!session || !session.user) {
+    throw new Error("Não autenticado");
+  }
+
+  if (session.user.papel !== "admin") {
+    throw new Error("Acesso negado: apenas administradores");
+  }
+
+  const [{ total }] = await query<{ total: number }>(
+    "SELECT COUNT(*) AS total FROM contas",
+    []
+  );
+
+  const [{ total: totalPendencia }] = await query<{ total: number }>(
+    `SELECT COUNT(DISTINCT conta_id) AS total
+     FROM permissoes
+     WHERE habilitada = false`,
+    []
+  );
+
+  const [{ total: totalAdmins }] = await query<{ total: number }>(
+    "SELECT COUNT(*) AS total FROM contas WHERE papel = 'admin'",
+    []
+  );
+
+  return {
+    totalContas: Number(total),
+    totalContasComPendencia: Number(totalPendencia),
+    totalAdmins: Number(totalAdmins),
+  };
+}

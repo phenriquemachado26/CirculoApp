@@ -17,25 +17,23 @@ export default async function ConfiguracoesPage() {
   // Se autenticado mas não admin, mostra mensagem de acesso restrito
   if (session.user.papel !== "admin") {
     return (
-      <main className="flex flex-col min-h-screen">
-        <section className="flex-1 flex flex-col items-center justify-center px-4 py-16">
-          <div className="max-w-2xl w-full">
-            <div className="rounded-lg border border-red-200 bg-red-50 dark:bg-red-950 dark:border-red-800 p-8 text-center">
-              <div className="flex justify-center mb-4">
-                <div className="rounded-lg bg-red-100 dark:bg-red-900 p-4">
-                  <AlertCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
-                </div>
+      <div className="flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center px-4 py-8 sm:px-6">
+        <div className="max-w-2xl w-full">
+          <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-8 text-center">
+            <div className="flex justify-center mb-4">
+              <div className="rounded-lg bg-destructive/15 p-4">
+                <AlertCircle className="h-8 w-8 text-destructive" />
               </div>
-              <h2 className="text-2xl font-semibold mb-2 text-red-900 dark:text-red-100">
-                Acesso Restrito
-              </h2>
-              <p className="text-red-800 dark:text-red-200">
-                Apenas administradores podem acessar as configurações.
-              </p>
             </div>
+            <h2 className="text-2xl font-semibold mb-2 text-destructive">
+              Acesso Restrito
+            </h2>
+            <p className="text-destructive/90">
+              Apenas administradores podem acessar as configurações.
+            </p>
           </div>
-        </section>
-      </main>
+        </div>
+      </div>
     );
   }
 
@@ -48,8 +46,7 @@ export default async function ConfiguracoesPage() {
   }
 
   return (
-    <main className="flex flex-col min-h-screen bg-background">
-      <section className="flex-1 flex flex-col px-4 py-16">
+    <div className="px-4 py-8 sm:px-6">
         <div className="max-w-4xl mx-auto w-full">
           <div className="mb-8">
             <h1 className="text-4xl font-bold mb-2">Configurações</h1>
@@ -107,8 +104,7 @@ export default async function ConfiguracoesPage() {
             </p>
           </div>
         </div>
-      </section>
-    </main>
+    </div>
   );
 }
 
@@ -152,8 +148,8 @@ function PermissaoToggle({
           value={(!habilitada).toString()}
           className={`px-4 py-2 rounded-lg font-medium transition-colors text-sm ${
             habilitada
-              ? "bg-red-500 hover:bg-red-600 text-white"
-              : "bg-green-500 hover:bg-green-600 text-white"
+              ? "bg-destructive/80 hover:bg-destructive text-white"
+              : "bg-accent hover:bg-accent/90 text-white"
           }`}
         >
           {habilitada ? "Desabilitar" : "Habilitar"}

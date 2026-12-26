@@ -43,6 +43,16 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   (RN-VINCULO-001/002, RN-PRIV-002, inalteradas). Rastreabilidade:
   `lib/auth/permissoes.ts` (`verificarPermissao`) + `tests/unit/perfil.test.ts`
   ("Permissões — bypass do admin").
+- **RN-PERM-007** `confirmada` (2026-12-26) — Além do bypass em runtime
+  (RN-PERM-006), as três permissões de uma conta admin são persistidas como
+  `habilitada = true` no banco — nunca ficam `false` "por baixo" enquanto o
+  sistema finge liberação. Autocurativo: toda vez que uma conta já marcada
+  `papel = admin` faz login, `obterOuCriarConta` garante (upsert idempotente)
+  que as três linhas de `permissoes` estejam habilitadas; a promoção manual via
+  `scripts/provisionar-admin.mjs` faz o mesmo no momento da promoção. Não
+  afeta outras contas nem concede papel admin a ninguém — só persiste o estado
+  de uma conta que já é admin. Rastreabilidade: `lib/auth/contas.ts`
+  (`garantirPermissoesAdmin`) + `tests/unit/contas.test.ts`.
 
 ## Vínculos e consentimento (RN-VINCULO)
 
@@ -101,7 +111,17 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   — Sem sessão: `RequerLogin` (RN-AUTH-008). Com sessão e papel ≠ admin:
   mensagem de acesso restrito. Admin: painel funcional de permissões
   (habilitar/desabilitar por conta e funcionalidade), já implementado desde a
-  Fase 2.
+  Fase 2. A própria conta do admin não aparece mais como "pendente" nesta
+  tela, pois RN-PERM-007 já persiste suas permissões como habilitadas.
+- **T-06 — Visão Geral (dashboard, Fase 3)** `confirmada` (2026-12-26) — Sem
+  sessão: `RequerLogin`. Com sessão, acessível a qualquer conta autenticada
+  (não é uma das três funcionalidades com permissão individual — RN-PERM-001),
+  mostrando apenas indicadores reais, nunca simulados: email, papel, data de
+  criação da conta, status de cada funcionalidade (habilitada/aguardando
+  liberação) e se o perfil já foi preenchido. Para admin, também contagens
+  agregadas do sistema (total de contas, total com permissão pendente, total
+  de admins) — nunca dados individuais de outras contas. É a rota para onde o
+  ícone/logo "CírculoApp" do cabeçalho sempre aponta.
 
 ## Entidades (E-NOME)
 
@@ -113,11 +133,13 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   enum[perfil,vinculos,mapa], habilitada, responsavel_id, atualizado_em)`.
 - **E-AUDITORIA** `confirmada` (Fase 2) — `auditoria(id, ator_id, acao,
   alvo_id, data, resultado)` — nunca grava token ou coordenada.
-- **E-PERFIL** `confirmada` (Fase 3) — `perfis(conta_id PK/FK→contas.id,
-  nome_exibicao NULL, apelido NULL, avatar_slug NULL enum AV01-AV10,
-  atualizado_em)`. Uma linha por conta, criada sob demanda (`INSERT ... ON
-  DUPLICATE KEY UPDATE`). Ver `db/migrations/002-perfis.sql` e
-  `lib/perfil/avatares.ts`.
+- **E-PERFIL** `confirmada` (Fase 3; catálogo de avatar revisado em
+  2026-12-26) — `perfis(conta_id PK/FK→contas.id, nome_exibicao NULL, apelido
+  NULL, avatar_slug NULL enum AV01-AV15, atualizado_em)`. Uma linha por conta,
+  criada sob demanda (`INSERT ... ON DUPLICATE KEY UPDATE`). O enum do banco
+  não restringe os valores (coluna é `VARCHAR`/string livre validada na
+  aplicação); `AV01-AV15` é imposto por `lib/actions/perfil.ts` contra
+  `AVATAR_SLUGS` de `lib/perfil/avatares.ts`. Ver `db/migrations/002-perfis.sql`.
 - `E-CONVITE`, `E-CONSENTIMENTO_DIRECIONAL`, `E-PERSONALIZACAO`,
   `E-LOCALIZACAO_ATUAL`, `E-NOTIFICACAO`, `E-CREDENCIAL_WEBAUTHN` — ainda
   `a definir`, schema entra nas Fases 4 a 6.
@@ -160,10 +182,20 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   com necessidade específica e aprovação própria, não implícitas nesta regra).
   Rastreabilidade: `lib/actions/perfil.ts`, `db/migrations/002-perfis.sql`
   (nenhum desses campos existe no schema).
-- **RN-PERFIL-004** `confirmada` (Fase 3) — Avatar é escolhido entre um
-  catálogo fixo de 10 opções (AV01–AV10); qualquer outro valor é rejeitado na
-  validação do servidor. Rastreabilidade: `lib/actions/perfil.ts` +
+- **RN-PERFIL-004** `confirmada` (revisada em 2026-12-26) — Avatar é escolhido
+  entre um catálogo fixo de 15 opções (AV01–AV15), temático de papéis
+  familiares: Pai, Mãe, Esposo, Esposa, Filho, Filha, Avô, Avó, Tio, Tia,
+  Sobrinho, Sobrinha, Neto, Neta e Outros; qualquer outro valor é rejeitado na
+  validação do servidor. Substitui o catálogo anterior de 10 ícones neutros de
+  natureza (casa/árvore/estrela/etc.), a pedido do usuário. Rastreabilidade:
+  `lib/perfil/avatares.ts`, `lib/actions/perfil.ts` +
   `tests/unit/perfil.test.ts` ("deve rejeitar avatarSlug fora do catálogo").
+- **RN-PERFIL-006** `confirmada` (2026-12-26) — Quando a conta ainda não tem
+  perfil salvo (`perfis` sem linha para `conta_id`), o campo "Nome de exibição"
+  é pré-preenchido com o nome real da conta Google (`session.user.name`) em
+  vez de ficar vazio. Se o perfil já existe e o campo está vazio, isso reflete
+  uma escolha do usuário (ex.: limpou o campo de propósito) — o nome da conta
+  Google não é reimposto. Rastreabilidade: `app/perfil/page.tsx`.
 - **RN-PERFIL-005** `confirmada` (Fase 3) — `atualizarPerfil` sempre usa o
   `contaId` da sessão do servidor, nunca um valor vindo do cliente — editar o
   perfil de outra conta via chamada direta à Server Action é impossível por
@@ -185,3 +217,9 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   entrega por falta de testes cobrindo RN-PERM-006 e RN-PERFIL-001/004/005;
   `tests/unit/perfil.test.ts` criado (10 casos) e rastreabilidade
   arquivo+teste adicionada a cada regra afetada.
+- 2026-12-26 — Navegação lateral, header de identidade e Visão Geral:
+  RN-PERFIL-004 revisada (catálogo de avatares trocado de 10 ícones de
+  natureza para 15 papéis familiares); RN-PERFIL-006 adicionada (perfil usa
+  nome da conta Google como padrão); RN-PERM-007 adicionada (permissões do
+  admin persistidas como habilitadas, não só bypass em runtime); T-06 (Visão
+  Geral) e T-05 atualizadas; E-PERFIL atualizada (avatar_slug AV01-AV15).

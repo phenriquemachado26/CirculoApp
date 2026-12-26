@@ -49,6 +49,34 @@ habilite suas permissões) — **não** afeta a leitura de dados de outras
 contas, que continua passando por vínculo e consentimento normais
 (RN-VINCULO-001/002, RN-PRIV-002, inalteradas).
 
+### Permissões do admin persistidas no banco (RN-PERM-007, 2026-12-26)
+
+O bypass acima é só em runtime — até esta mudança, as linhas de `permissoes`
+de uma conta admin podiam continuar `habilitada = false` no banco, mesmo que
+`verificarPermissao` sempre retornasse `true` para ela. Isso fazia o painel
+de Configurações e o dashboard Visão Geral (T-06) mostrarem um estado
+inconsistente (ex.: a própria conta do admin aparecendo como "pendente").
+
+Correção: `lib/auth/contas.ts` ganhou `garantirPermissoesAdmin(contaId)` — um
+`INSERT ... ON DUPLICATE KEY UPDATE habilitada = true` idempotente para as
+três funcionalidades, chamado automaticamente dentro de `obterOuCriarConta`
+sempre que a conta encontrada já tem `papel === "admin"` (ou seja, a cada
+login de um admin existente — autocurativo, sem precisar de migração manual
+de dados). A mesma lógica foi replicada em `scripts/provisionar-admin.mjs`,
+rodando no momento da promoção, para efeito imediato sem esperar o próximo
+login. Nunca define `papel`, nunca afeta outra conta além da que já é admin.
+Rastreabilidade: `tests/unit/contas.test.ts`.
+
+### Logout (a partir de 2026-12-26)
+
+Antes, o único botão "Sair" existia em `app/page.tsx` — um usuário autenticado
+em qualquer outra tela não tinha como sair sem voltar para `/`. Agora o
+`Header` (presente em toda tela autenticada, ver `docs/Frontend.md`) tem um
+botão "Sair" sempre visível, usando a Server Action `sairAction`
+(`lib/actions/auth.ts`, `"use server"` no topo do arquivo) — extraída em
+módulo próprio porque `Header` é Client Component e não pode declarar uma
+closure `"use server"` inline no próprio corpo.
+
 ## Administrador inicial
 
 **Nunca automático.** O primeiro visitante nunca vira admin sozinho
@@ -185,3 +213,7 @@ aplicação. Sem isso, o login para de funcionar em produção.
   `phenriquemachado26@gmail.com` como primeiro admin em produção registrada.
 - 2026-12-26 — Primeiro login real em produção confirmado, conta já com
   `papel: admin` — pendência de provisionamento resolvida.
+- 2026-12-26 — RN-PERM-007: permissões do admin passam a ser persistidas
+  como habilitadas no banco (self-heal em `obterOuCriarConta` + promoção
+  manual), não só bypass em runtime; logout movido para o `Header`,
+  acessível de qualquer tela autenticada, via nova Server Action `sairAction`.

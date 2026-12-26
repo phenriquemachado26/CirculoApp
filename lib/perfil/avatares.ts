@@ -1,14 +1,19 @@
 import {
-  Home,
-  TreePine,
-  Star,
-  Sun,
-  Moon,
-  Flower2,
-  Mountain,
-  Heart,
-  Bird,
-  Compass,
+  User,
+  UserRound,
+  Contact,
+  Contact2,
+  Baby,
+  PersonStanding,
+  Glasses,
+  Crown,
+  UserCircle,
+  UserCircle2,
+  CircleUser,
+  CircleUserRound,
+  UserRoundPlus,
+  UserRoundCheck,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -19,21 +24,27 @@ export interface Avatar {
 }
 
 /**
- * Catálogo de 10 avatares neutros (AV01-AV10), um ícone cada, com rótulo
- * para alt text/aria-label. Sugestão do prompt mestre do projeto: casa,
- * árvore, estrela, sol, lua, flor, montanha, coração, pássaro, bússola.
+ * Catálogo de 15 avatares voltados a papéis familiares (AV01-AV15), um ícone
+ * cada, com rótulo para alt text/aria-label. Os ícones do lucide-react não
+ * têm variantes por gênero/papel familiar — o rótulo é o identificador real
+ * de cada avatar, o ícone é só um indicativo visual.
  */
 export const AVATARES: Avatar[] = [
-  { slug: "AV01", rotulo: "Casa", icone: Home },
-  { slug: "AV02", rotulo: "Árvore", icone: TreePine },
-  { slug: "AV03", rotulo: "Estrela", icone: Star },
-  { slug: "AV04", rotulo: "Sol", icone: Sun },
-  { slug: "AV05", rotulo: "Lua", icone: Moon },
-  { slug: "AV06", rotulo: "Flor", icone: Flower2 },
-  { slug: "AV07", rotulo: "Montanha", icone: Mountain },
-  { slug: "AV08", rotulo: "Coração", icone: Heart },
-  { slug: "AV09", rotulo: "Pássaro", icone: Bird },
-  { slug: "AV10", rotulo: "Bússola", icone: Compass },
+  { slug: "AV01", rotulo: "Pai", icone: User },
+  { slug: "AV02", rotulo: "Mãe", icone: UserRound },
+  { slug: "AV03", rotulo: "Esposo", icone: Contact },
+  { slug: "AV04", rotulo: "Esposa", icone: Contact2 },
+  { slug: "AV05", rotulo: "Filho", icone: Baby },
+  { slug: "AV06", rotulo: "Filha", icone: PersonStanding },
+  { slug: "AV07", rotulo: "Avô", icone: Glasses },
+  { slug: "AV08", rotulo: "Avó", icone: Crown },
+  { slug: "AV09", rotulo: "Tio", icone: UserCircle },
+  { slug: "AV10", rotulo: "Tia", icone: UserCircle2 },
+  { slug: "AV11", rotulo: "Sobrinho", icone: CircleUser },
+  { slug: "AV12", rotulo: "Sobrinha", icone: CircleUserRound },
+  { slug: "AV13", rotulo: "Neto", icone: UserRoundPlus },
+  { slug: "AV14", rotulo: "Neta", icone: UserRoundCheck },
+  { slug: "AV15", rotulo: "Outros", icone: UsersRound },
 ];
 
 export const AVATAR_SLUGS = AVATARES.map((a) => a.slug);

@@ -153,6 +153,37 @@ a pedido do usuário, usando exclusivamente os tokens de cor já definidos em
 passou a se ocultar nessa rota (`usePathname() === "/"`), já que a tela de
 login tem navegação própria.
 
+### ADR-012 — App-shell pós-login: menu lateral fixo + header de identidade
+
+Decisão do usuário (2026-12-26): a partir desta mudança, a navegação entre
+funcionalidades (Visão Geral, Mapa, Pessoas, Perfil, Configurações) deixa de
+ser uma lista de links horizontais no `Header` e passa a ser um menu lateral
+fixo (`components/Sidebar.tsx`), com o `Header` reduzido a uma barra de
+identidade (avatar, nome, email, papel) + logout + logo. `app/layout.tsx`
+decide em um único ponto se o "shell" (Header+Sidebar) aparece: só quando
+`auth()` retorna sessão — sem sessão, `children` é renderizado puro (tela de
+login em `/`, ou os prompts `RequerLogin` nas demais rotas, sem nenhum chrome
+em volta). Isso substitui o mecanismo anterior de ADR-011 (`Header` se ocultar
+via `pathname === "/"`), que era frágil por depender de uma rota hardcoded —
+o novo critério é sempre "há sessão?", não "qual é a URL?".
+
+Consequência técnica: como `Header` é Client Component (precisa de estado
+local para o menu mobile) e passou a oferecer logout, o botão "Sair" não pode
+usar a closure inline `"use server"` do padrão anterior — foi extraída para
+`lib/actions/auth.ts` (`sairAction`), importada e usada como `action` de um
+`<form>` normal. `Sidebar` é posicionado com `fixed` (não como irmão flex no
+layout), o que permite que ele seja renderizado dentro da árvore de `Header`
+sem afetar seu posicionamento visual; o conteúdo principal reserva espaço à
+esquerda só em telas `md:` e maiores (`md:pl-60`), com um menu mobile em
+overlay controlado pelo próprio `Header`.
+
+Consequência de regra de negócio: RN-PERM-007 (permissões do admin
+persistidas como habilitadas, não só bypass em runtime) foi adicionada junto,
+para que o dashboard "Visão Geral" (T-06) e o painel de Configurações (T-05)
+mostrem um estado honesto — sem essa persistência, a Visão Geral listaria as
+permissões do próprio admin como "aguardando liberação" mesmo ele tendo
+acesso de fato, o que seria uma informação simulada/incorreta na tela.
+
 ## Camadas
 
 - **Apresentação**: `app/` (Next.js App Router), componentes em `components/`.
@@ -178,3 +209,6 @@ login tem navegação própria.
 - 2026-12-26 — Fase 3: ADR-011 (login exigido antes de conteúdo via
   `RequerLogin`; admin com bypass de permissão só na própria conta; tela
   inicial redesenhada em duas colunas com os tokens de cor já existentes).
+- 2026-12-26 — ADR-012: navegação pós-login migrada para menu lateral fixo +
+  header de identidade; `app/layout.tsx` decide o shell por sessão, não por
+  rota; logout extraído para Server Action própria (`lib/actions/auth.ts`).

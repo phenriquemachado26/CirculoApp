@@ -97,6 +97,18 @@ async function main() {
       conta.id,
     ]);
 
+    // RN-PERM-007: admin tem as três permissões persistidas como habilitadas,
+    // não só liberadas em runtime (mesma lógica de `garantirPermissoesAdmin`
+    // em lib/auth/contas.ts, replicada aqui para efeito imediato).
+    for (const funcionalidade of ["perfil", "vinculos", "mapa"]) {
+      await pool.query(
+        `INSERT INTO permissoes (conta_id, funcionalidade, habilitada)
+         VALUES (?, ?, true)
+         ON DUPLICATE KEY UPDATE habilitada = true`,
+        [conta.id, funcionalidade]
+      );
+    }
+
     // Registrar auditoria
     await pool.query(
       `INSERT INTO auditoria (ator_id, ator_tipo, acao, alvo_id, resultado, mensagem)

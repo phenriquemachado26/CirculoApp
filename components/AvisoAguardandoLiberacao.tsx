@@ -16,8 +16,7 @@ export default function AvisoAguardandoLiberacao({
   funcionalidade,
 }: AvisoAguardandoLiberacaoProps) {
   return (
-    <main className="flex flex-col min-h-screen">
-      <section className="flex-1 flex flex-col items-center justify-center px-4 py-16">
+    <div className="flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center px-4 py-8 sm:px-6">
         <div className="max-w-2xl w-full">
           <div className="rounded-lg border border-yellow-200 bg-yellow-50 dark:bg-yellow-950 dark:border-yellow-800 p-8 text-center">
             <div className="flex justify-center mb-4">
@@ -48,7 +47,6 @@ export default function AvisoAguardandoLiberacao({
             </div>
           </div>
         </div>
-      </section>
-    </main>
+    </div>
   );
 }

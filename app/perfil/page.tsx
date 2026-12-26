@@ -31,20 +31,23 @@ export default async function PerfilPage() {
   const perfil = await obterPerfil();
 
   return (
-    <main className="flex flex-col min-h-screen">
-      <section className="flex-1 flex flex-col items-center px-4 py-16">
-        <div className="max-w-2xl w-full">
-          <h1 className="text-3xl sm:text-4xl font-bold mb-8">Meu Perfil</h1>
-          <PerfilForm
+    <div className="px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-2xl">
+        <h1 className="text-3xl font-bold mb-8">Meu Perfil</h1>
+        <PerfilForm
             email={session.user.email ?? ""}
             valoresIniciais={{
-              nomeExibicao: perfil?.nome_exibicao ?? null,
+              // Perfil ainda não existe (nunca foi salvo): usar o nome real
+              // da conta Google como padrão. Se já existe e o campo está
+              // vazio, foi uma escolha do usuário — não reimpor o nome.
+              nomeExibicao: perfil
+                ? perfil.nome_exibicao
+                : session.user.name ?? null,
               apelido: perfil?.apelido ?? null,
               avatarSlug: perfil?.avatar_slug ?? null,
             }}
           />
-        </div>
-      </section>
-    </main>
+      </div>
+    </div>
   );
 }

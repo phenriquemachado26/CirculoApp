@@ -44,7 +44,7 @@ cliente) e verificam autorização por objeto a cada chamada (RN-PERM-002).
 - Acesso: qualquer conta autenticada; sempre grava na própria conta
   (`session.user.contaId`, nunca de input do cliente — RN-PERFIL-005).
 - Validação: `nomeExibicao` ≤ 100 caracteres, `apelido` ≤ 50 caracteres,
-  `avatarSlug` restrito ao enum `AV01`-`AV10` (`lib/perfil/avatares.ts`).
+  `avatarSlug` restrito ao enum `AV01`-`AV15` (`lib/perfil/avatares.ts`).
   Todos os campos são opcionais; salvar vazio é aceito (RN-PERFIL-001).
 - Retorno: `{ sucesso: true }` ou `{ sucesso: false, erros?: {...},
   erroGeral?: string }` — nunca expõe erro de SQL/driver ao cliente (detalhe
@@ -54,6 +54,29 @@ cliente) e verificam autorização por objeto a cada chamada (RN-PERM-002).
 - Sem registro em `auditoria` — a auditoria do projeto cobre mudança de
   papel/permissão, não edição de perfil (ver `lib/actions/permissoes.ts`
   para o que de fato é auditado).
+
+### `obterEstatisticasSistema()` — `lib/actions/permissoes.ts`
+
+- Acesso: só `papel = admin`.
+- Retorna: `{ totalContas, totalContasComPendencia, totalAdmins }` — só
+  contagens agregadas (`COUNT`), nunca email ou dado individual de outra
+  conta. Usada pelo dashboard "Visão Geral" (T-06).
+
+### `obterResumoConta()` — `lib/actions/dashboard.ts`
+
+- Acesso: qualquer conta autenticada.
+- Retorna: `{ email, papel, criadoEm }` da **própria** conta
+  (`session.user.contaId`), nunca de outra conta. Usada pelo dashboard
+  "Visão Geral" (T-06).
+
+### `sairAction()` — `lib/actions/auth.ts`
+
+- Acesso: qualquer conta autenticada (chamada só a partir do botão "Sair" do
+  `Header`).
+- Efeito: `signOut()` do NextAuth. Não aceita nenhum parâmetro do cliente.
+  Extraída em módulo próprio (`"use server"` no topo do arquivo) porque
+  `Header` é um Client Component — uma closure `"use server"` inline não é
+  permitida ali (só dentro de Server Components).
 
 ## Autorização por objeto
 
@@ -74,3 +97,8 @@ sensível nesse log).
   Action reais do projeto).
 - 2026-12-26 — Fase 3: novas Server Actions `obterPerfil`/`atualizarPerfil`
   (`lib/actions/perfil.ts`).
+- 2026-12-26 — Navegação lateral e Visão Geral: novas Server Actions
+  `obterEstatisticasSistema` (`lib/actions/permissoes.ts`), `obterResumoConta`
+  (`lib/actions/dashboard.ts`) e `sairAction` (`lib/actions/auth.ts`);
+  `atualizarPerfil` passa a validar `avatarSlug` contra o novo catálogo de 15
+  opções (`AV01`-`AV15`).

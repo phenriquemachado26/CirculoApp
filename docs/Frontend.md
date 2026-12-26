@@ -45,27 +45,38 @@ Baseadas no protótipo fornecido e inspiradas na identidade indigo/slate:
 
 ### 1. `Header` (components/Header.tsx)
 
-**Propósito:** Navbar sticky em topo das páginas internas (Mapa, Pessoas,
-Perfil, Configurações). **Não aparece na tela de login sem sessão** (`/`) —
-Client Component (`usePathname()`), mas a decisão de ocultar depende também
-de ter sessão ou não (prop `temSessao`, calculada no `layout.tsx` via
-`auth()`): sem sessão, `/` é a tela de login (T-01) com seu próprio layout
-de duas colunas, sem cabeçalho; **com sessão, o cabeçalho reaparece mesmo em
-`/`** — senão o usuário autenticado fica sem nenhum link de navegação na
-home (bug real encontrado em produção logo após o primeiro login bem-sucedido
-da Fase 3, ver `docs/Memoria.md`).
+**Propósito:** Barra de identidade, fixa no topo, exibida **somente quando há
+sessão** (ADR-012) — `app/layout.tsx` decide isso num único ponto: com sessão,
+renderiza `<Header/>` (que por sua vez renderiza `<Sidebar/>` dentro de si,
+ambos posicionados com `fixed`); sem sessão, renderiza `children` puro — nem
+Header nem Sidebar aparecem na tela de login (`/`, T-01) nem nos prompts
+`RequerLogin`. Isso substitui o mecanismo anterior (ocultar por
+`pathname === "/"`), que exigia uma prop `temSessao` e ainda deixava o usuário
+autenticado sem navegação na home antes da correção pós-produção da Fase 3.
 
 **Features:**
-- Logo com ícone MapPin
-- Links de navegação (Mapa, Pessoas, Perfil, Config)
-- Responsivo: esconde texto em mobile, mantém ícone
-- Contraste suficiente para acessibilidade (slate-900 em fundo branco)
-- Oculto apenas em `/` **sem sessão** (Fase 3)
+- Botão de menu (hamburger, só em mobile, `md:hidden`) que abre/fecha o
+  `Sidebar` — o estado (`mobileOpen`) vive aqui e é passado como prop
+- Logo com ícone MapPin, sempre linkando para `/visao-geral` (T-06) —
+  "sempre que clicar no ícone CírculoApp, direciona para a Visão Geral"
+- Identidade do usuário: avatar escolhido (ícone de `lib/perfil/avatares.ts`,
+  ou inicial do nome se nenhum avatar foi salvo), nome de exibição/apelido/
+  nome da conta Google (nessa ordem de prioridade), email, papel
+  ("Administrador"/"Usuário") — dados reais vindos de `session.user` +
+  `obterPerfil()`, buscados uma vez em `layout.tsx` e passados como props
+- Botão "Sair", sempre visível para qualquer usuário autenticado em qualquer
+  tela — usa a Server Action `sairAction` (`lib/actions/auth.ts`) como
+  `action` do `<form>`, porque `Header` é Client Component e não pode declarar
+  uma closure `"use server"` inline
+- Responsivo: esconde texto/nome em telas pequenas, mantém ícones
 
 **Props:**
 ```ts
 interface HeaderProps {
-  temSessao: boolean;
+  nome: string;
+  email: string;
+  papel: "usuario" | "admin";
+  avatarSlug: string | null;
 }
 ```
 
@@ -73,9 +84,43 @@ interface HeaderProps {
 ```tsx
 import Header from "@/components/Header";
 import { auth } from "@/auth";
+import { obterPerfil } from "@/lib/actions/perfil";
 // No layout.tsx (Server Component)
 const session = await auth();
-<Header temSessao={!!session} />
+const perfil = session?.user ? await obterPerfil() : null;
+{session?.user && (
+  <Header
+    nome={perfil?.nome_exibicao || perfil?.apelido || session.user.name || session.user.email || "Conta"}
+    email={session.user.email ?? ""}
+    papel={session.user.papel}
+    avatarSlug={perfil?.avatar_slug ?? null}
+  />
+)}
+```
+
+### 1b. `Sidebar` (components/Sidebar.tsx)
+
+**Propósito:** Menu lateral de navegação entre funcionalidades (Visão Geral,
+Mapa, Pessoas, Perfil, Configurações), renderizado por dentro de `Header`
+(que detém o estado de abrir/fechar no mobile) — ver ADR-012.
+
+**Features:**
+- Client Component (`usePathname()` para destacar o item ativo,
+  `aria-current="page"`)
+- Desktop (`md:` e acima): coluna fixa sempre visível (`fixed ... md:block`,
+  largura `w-60`)
+- Mobile: painel deslizante em overlay, só renderizado quando `mobileOpen`
+  é verdadeiro; clicar num link ou no fundo fecha o menu (`onNavigate`)
+- Self-contained: não gerencia sozinho o estado de abertura (isso é do
+  `Header`, que é quem tem o botão hamburger), mas toda a apresentação do
+  menu (desktop vs. mobile) é decidida dentro do próprio componente
+
+**Props:**
+```ts
+interface SidebarProps {
+  mobileOpen: boolean;
+  onNavigate: () => void;
+}
 ```
 
 ### 2. `CardEmConstrucao` (components/CardEmConstrucao.tsx)
@@ -147,8 +192,10 @@ individual de uma permissão (perfil/vínculos/mapa) de uma conta pendente.
   `ConfiguracoesPage`
 - Cada instância é um `<form>` com Server Action inline (`"use server"`) que
   chama `atualizarPermissao(contaId, funcionalidade, novoEstado)`
-- Botão alterna cor/rótulo conforme estado atual (`habilitada` → vermelho
-  "Desabilitar"; `!habilitada` → verde "Habilitar")
+- Botão alterna cor/rótulo conforme estado atual (`habilitada` →
+  `bg-destructive/80` "Desabilitar"; `!habilitada` → `bg-accent` "Habilitar")
+  — usa os tokens de cor do design system (antes eram `bg-red-500`/
+  `bg-green-500` hardcoded; padronizado em 2026-12-26)
 - Autorização de admin já verificada antes, na própria `ConfiguracoesPage`
   (`session.user.papel !== "admin"`), e novamente no servidor dentro da Server
   Action (defesa em profundidade)
@@ -205,8 +252,13 @@ nome de exibição, apelido e avatar, todos opcionais (RN-PERFIL-001 a 005).
 - Email da conta Google exibido em cartão somente leitura, explicitamente
   identificado como não editável (RN-PERFIL-002)
 - Seletor de avatar: `role="radiogroup"` com um `role="radio"` por opção
-  (10 avatares fixos, `lib/perfil/avatares.ts`, ícones `lucide-react`),
-  alternável (clicar no já selecionado desmarca)
+  (15 avatares fixos temáticos de papéis familiares — Pai, Mãe, Esposo,
+  Esposa, Filho, Filha, Avô, Avó, Tio, Tia, Sobrinho, Sobrinha, Neto, Neta,
+  Outros — `lib/perfil/avatares.ts`, ícones `lucide-react`), alternável
+  (clicar no já selecionado desmarca)
+- Campo "Nome de exibição" vem pré-preenchido com o nome real da conta
+  Google (`session.user.name`) quando a conta ainda não tem perfil salvo
+  (RN-PERFIL-006) — calculado em `app/perfil/page.tsx`, não no componente
 - Mensagem de sucesso (ícone `CheckCircle2`) e erro geral (`erroGeral`)
   distintos dos erros por campo
 
@@ -234,9 +286,23 @@ import PerfilForm from "@/components/PerfilForm";
 
 ## Layouts e padrões
 
-### Página com seção centralizada
+### `<main>` único, dono do `layout.tsx` (ADR-012)
 
-Padrão usado em home e 404:
+Desde a migração para o app-shell, `app/layout.tsx` é quem possui a única tag
+`<main>` da árvore (envolvendo `{children}` com `pt-16 md:pl-60`, para
+reservar o espaço do Header fixo e do Sidebar em desktop) **quando há
+sessão**. Páginas e componentes que só renderizam nesse contexto (todo
+conteúdo pós-login: shells de Mapa/Pessoas, `PerfilForm`, painel de
+Configurações, `AvisoAguardandoLiberacao`, Visão Geral) usam `<div>` como raiz,
+nunca `<main>` — caso contrário o HTML teria `<main>` aninhado. `RequerLogin`
+é a exceção: só é renderizado quando **não** há sessão, portanto nunca fica
+dentro do `<main>` do layout, e mantém sua própria tag `<main>` com layout de
+tela cheia centralizado.
+
+### Página com seção centralizada (sem sessão)
+
+Padrão usado em home (ramo não autenticado) e 404 — únicos lugares onde não
+há o `<main>` do layout em volta:
 
 ```tsx
 <main className="flex flex-col min-h-screen">
@@ -248,25 +314,21 @@ Padrão usado em home e 404:
 </main>
 ```
 
-Vantagens:
-- Altura mínima = tela cheia
-- Conteúdo centralizado verticalmente
-- Responsivo em mobile (`px-4`) e desktop (`max-w-2xl`)
+### Página de conteúdo pós-login (reduzindo espaço lateral)
 
-### Página com shell demonstrativo
-
-Padrão usado em Mapa e Pessoas, **só depois de autenticado e com permissão**
-(sem sessão, a rota mostra `RequerLogin`, não este shell — RN-AUTH-008):
+Padrão usado em Mapa, Pessoas, Perfil, Configurações e Visão Geral — sempre
+dentro do `<main>` do layout, por isso a raiz é `<div>`, com padding lateral
+reduzido (`px-4 sm:px-6 py-8`, sem o `py-16`/`max-w-2xl` centralizado do
+padrão anterior, que deixava faixas laterais muito grandes em telas largas
+quando combinado com o Sidebar):
 
 ```tsx
-<main className="flex flex-col min-h-screen">
-  <section className="flex-1 flex flex-col items-center justify-center px-4 py-16">
-    <div className="max-w-2xl w-full">
-      <h1>Título</h1>
-      <CardEmConstrucao {...props} />
-    </div>
-  </section>
-</main>
+<div className="px-4 py-8 sm:px-6">
+  <div className="mx-auto max-w-4xl">
+    <h1>Título</h1>
+    <CardEmConstrucao {...props} />
+  </div>
+</div>
 ```
 
 ### Tela de login em duas colunas (home, Fase 3)
@@ -283,6 +345,25 @@ os tokens de cor já definidos em `app/globals.css` (nenhuma cor nova):
 ```
 
 O `Header` não é renderizado nesta rota (ver componente `Header` acima).
+
+### 7. Visão Geral (app/visao-geral/page.tsx) — T-06
+
+**Propósito:** Dashboard pós-login com indicadores reais (nunca simulados) da
+conta — para onde o logo do `Header` sempre aponta.
+
+**Conteúdo:**
+- Cartão "Conta": email, papel (rótulo amigável), data de criação
+- Cartão "Funcionalidades": status de perfil/vínculos/mapa via
+  `listarPermissoes(contaId)` ("Habilitada" ou "Aguardando liberação")
+- Cartão "Perfil": se já há `nome_exibicao`/`apelido`/`avatar_slug` salvos
+- Cartão "Sistema" (só para `papel === "admin"`): contagens agregadas via
+  `obterEstatisticasSistema()` (`lib/actions/permissoes.ts`) — total de
+  contas, total com permissão pendente, total de admins. Nunca lista dados
+  individuais de outra conta.
+
+**Acesso:** sem sessão → `RequerLogin`; com sessão, qualquer papel — não é
+uma das três funcionalidades com permissão individual (RN-PERM-001), é o
+dashboard padrão pós-login.
 
 ## Acessibilidade
 
@@ -341,3 +422,11 @@ Testado com https://webaim.org/resources/contrastchecker/
   `temSessao` (calculada em `layout.tsx` via `auth()`) — ocultar o
   cabeçalho em `/` só deveria valer para visitante sem sessão; usuário
   autenticado tinha ficado sem nenhum link de navegação na home.
+- 2026-12-26 — ADR-012: `Header` reescrito (identidade do usuário + logout,
+  perdeu os links de navegação e a prop `temSessao`); novo `Sidebar` (menu
+  lateral, responsivo); novo dashboard Visão Geral (T-06); catálogo de
+  avatares ampliado para 15 opções familiares; `PerfilForm` ganhou default de
+  nome via conta Google; `PermissaoToggle` padronizado para tokens de cor;
+  padrão de layout das páginas trocado de `<main>` próprio + `max-w-2xl`/
+  `py-16` para `<div>` + `max-w-4xl`/`py-8` (menos espaço lateral, sem `<main>`
+  aninhado dentro do novo `<main>` único de `layout.tsx`).

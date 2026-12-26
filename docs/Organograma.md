@@ -6,15 +6,18 @@ pendente — ver `docs/Progresso.md`).
 ```text
 CirculoApp/
 ├── app/                      # Next.js App Router
-│   ├── layout.tsx            # layout raiz, identidade visual, <Header/>
+│   ├── layout.tsx            # layout raiz — com sessão: <Header/>+<Sidebar/>; sem: children puro
 │   ├── page.tsx              # Tela de login, duas colunas (T-01)
 │   ├── not-found.tsx         # Erro 404 amigável (T-01)
+│   ├── visao-geral/          # RequerLogin → dashboard com indicadores reais (T-06)
 │   ├── mapa/                 # RequerLogin → aviso → shell (T-02)
 │   ├── pessoas/               # RequerLogin → aviso → shell (T-03)
 │   ├── perfil/                # RequerLogin → aviso → PerfilForm real (T-04)
 │   └── configuracoes/         # RequerLogin → restrito (não-admin) → painel (T-05)
-├── components/                # RequerLogin, PerfilForm, Header, etc.
-├── lib/perfil/avatares.ts     # catálogo fixo de 10 avatares (AV01-AV10)
+├── components/                # RequerLogin, PerfilForm, Header (identidade+logout), Sidebar (menu lateral), etc.
+├── lib/perfil/avatares.ts     # catálogo fixo de 15 avatares familiares (AV01-AV15)
+├── lib/actions/auth.ts        # Server Action de logout (sairAction), para o Header client
+├── lib/actions/dashboard.ts   # obterResumoConta — dados reais para a Visão Geral
 ├── mobile/                    # scaffold Expo (vazio nesta fase — ADR-002)
 ├── docs/                      # governança documental (este diretório)
 └── .claude/plans/             # planos de execução por tarefa
@@ -23,12 +26,27 @@ CirculoApp/
 ## Fluxo de navegação (visitante sem sessão, a partir da Fase 3)
 
 ```text
-Visitante → Home (T-01, tela de login) → clica em link de menu (Header)
-                              ├── Mapa (T-02) → RequerLogin (RN-AUTH-008)
-                              ├── Pessoas vinculadas (T-03) → RequerLogin
-                              ├── Meu perfil (T-04) → RequerLogin
-                              └── Configurações (T-05) → RequerLogin
+Visitante → Home (T-01, tela de login) → "Entrar com Google"
+Visitante → acessa /visao-geral, /mapa, /pessoas, /perfil ou /configuracoes
+          diretamente pela URL → RequerLogin (RN-AUTH-008), sem nenhum
+          cabeçalho/menu lateral em volta (ADR-012: shell só aparece com sessão)
 Visitante → rota inexistente → 404 (T-01) → volta para Home
+```
+
+## Fluxo de navegação (usuário autenticado, a partir de ADR-012)
+
+```text
+Login bem-sucedido → layout.tsx detecta sessão → renderiza Header + Sidebar
+Header: logo "CírculoApp" → sempre leva a /visao-geral
+        avatar + nome + email + papel (dados reais da conta/perfil)
+        botão "Sair" → sairAction (lib/actions/auth.ts) → signOut()
+Sidebar (menu lateral, clique troca o conteúdo da área principal):
+   ├── Visão Geral (T-06) — dashboard com indicadores reais
+   ├── Mapa (T-02)
+   ├── Pessoas (T-03)
+   ├── Perfil (T-04)
+   └── Configurações (T-05)
+Mobile: Sidebar vira painel deslizante, aberto pelo botão de menu no Header
 ```
 
 ## Fluxo de login e permissões (Fase 2)
@@ -64,3 +82,5 @@ nas Fases 4/5. Perfil (dados da própria conta) já é real desde a Fase 3.
 - 2026-12-26 — Fase 3: login exigido antes de conteúdo (`RequerLogin`) nas
   quatro telas protegidas; Meu Perfil passa a ser funcional; tela inicial
   redesenhada como tela de login em duas colunas.
+- 2026-12-26 — ADR-012: navegação pós-login migrada para menu lateral
+  (Sidebar) + header de identidade; nova rota `/visao-geral` (T-06, dashboard).

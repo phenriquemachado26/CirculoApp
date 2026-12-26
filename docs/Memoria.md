@@ -276,6 +276,72 @@ adivinhar a partir do código — o NextAuth some com o detalhe do erro de
 propósito na resposta ao navegador, mas registra a causa completa (inclusive
 erro bruto do driver MySQL) no log do servidor.
 
+## Navegação lateral, header de identidade e Visão Geral (2026-12-26)
+
+Pedido grande e multi-domínio do usuário, numa única mensagem (menu lateral,
+catálogo de avatares, identidade no header, permissões do admin persistidas,
+logout acessível de qualquer tela, padronização visual, responsividade), mais
+uma segunda mensagem intercalada pedindo o dashboard "Visão Geral". Tratado
+como tarefa não trivial (plano em `.claude/plans/`, implementação direta,
+Validator + Security Specialist independentes — ambos aprovaram de primeira).
+
+**Decisões não óbvias:**
+
+- **O mecanismo de "ocultar Header só em `/`" da Fase 3 (`usePathname() ===
+  "/"`, registrado na entrada de Memória logo acima) foi substituído, não só
+  remendado**: agora `app/layout.tsx` decide com um único `if (session?.user)`
+  se o shell (Header+Sidebar) aparece. É mais robusto porque não depende de
+  uma rota hardcoded — qualquer página nova fica correta "de graça" (com
+  shell se autenticado, sem shell se não), sem precisar lembrar de replicar a
+  lógica de ocultação.
+- **Typo do usuário "Avó, Avó" interpretado como "Avô, Avó"** — o pedido
+  listava os 15 rótulos do catálogo de avatares e repetia "Avó" duas vezes;
+  como todos os outros 6 pares são masculino/feminino (Pai/Mãe, Esposo/
+  Esposa, Filho/Filha, Tio/Tia, Sobrinho/Sobrinha, Neto/Neta), assumi que o
+  padrão deveria continuar e usei "Avô" na primeira ocorrência. Não
+  confirmado explicitamente com o usuário — se a intenção era mesmo repetir
+  "Avó" ou outro rótulo, é só pedir a correção (é uma troca de uma linha em
+  `lib/perfil/avatares.ts` + `docs/RegrasNegocio.md`).
+- **Permissões do admin: self-heal no banco, não só bypass em runtime
+  (RN-PERM-007)** — o pedido "se o usuário for Administrador, todas as
+  funcionalidades já devem estar ativadas" já tinha uma solução *em runtime*
+  desde a Fase 3 (RN-PERM-006, `verificarPermissao` retorna `true` para
+  admin sem consultar o banco). Mas isso deixava a Configurações e a nova
+  Visão Geral mostrando um estado inconsistente (linhas `habilitada = false`
+  "por baixo" do bypass). Decisão: persistir de verdade via upsert
+  idempotente (`ON DUPLICATE KEY UPDATE habilitada = true`), rodando a cada
+  login de uma conta já-admin — evita gravar estado simulado/enganoso numa
+  tela, consistente com o princípio já estabelecido no projeto (mesmo
+  espírito da revogação de RN-PERM-004) de nunca mostrar dado fingido.
+- **Logout extraído para `lib/actions/auth.ts`** — `Header` virou Client
+  Component (precisa de estado para o menu mobile), e uma closure `"use
+  server"` inline só é permitida dentro de Server Components. Qualquer nova
+  Server Action chamada a partir de um Client Component novo precisa desse
+  mesmo padrão (arquivo próprio com `"use server"` no topo).
+- **Nenhum `<main>` aninhado**: como `layout.tsx` passou a ter sua própria
+  `<main>` (só quando há sessão), toda página/componente que só renderiza
+  nesse contexto (Mapa, Pessoas, Perfil, Configurações, Visão Geral,
+  `AvisoAguardandoLiberacao`) teve a raiz trocada de `<main>` para `<div>`.
+  `RequerLogin` é a exceção — só renderiza quando NÃO há sessão, então nunca
+  fica dentro do `<main>` do layout, e manteve sua própria `<main>`.
+
+**Observações do Validator/Security Specialist, não bloqueantes, registradas
+para referência futura (sugestões não aplicadas nesta tarefa):**
+
+1. `app/layout.tsx` agora chama `obterPerfil()` em toda requisição
+   autenticada, e páginas como `app/perfil/page.tsx`/`app/visao-geral/page.tsx`
+   chamam de novo — query duplicada por request. Oportunidade de cache
+   futura, não um bug.
+2. Esse mesmo `obterPerfil()` no layout aumenta o raio de impacto de uma
+   falha de banco (antes só derrubava a página; agora pode derrubar o layout
+   raiz, todas as rotas autenticadas) — não existe `app/error.tsx` custom
+   ainda para esse caso.
+3. `obterResumoConta`/`obterEstatisticasSistema` (novas, só leitura) não têm
+   try/catch — replica o padrão já existente em `obterPerfil` (pré-existente,
+   também sem try/catch), não é uma regressão desta tarefa, mas seria
+   consistente padronizar com try/catch + mensagem genérica como já é feito
+   em `atualizarPermissao`/`atualizarPerfil` (escrita).
+
 ## Aprendizados do fluxo multiagente
 
 - Na revisão da Fase 1, o subagente Tester reportou `REJECTED` (lint, typecheck,
@@ -333,3 +399,10 @@ suficiente para a outra ferramenta retomar sem perder contexto.
   `.env.local` (que usa placeholders de propósito); exposição acidental de
   senha do MySQL em chat (tratada como comprometida); bug de UX do `Header`
   ficando oculto mesmo para usuário autenticado, corrigido.
+- 2026-12-26 — Navegação lateral + header de identidade + Visão Geral:
+  mecanismo de ocultar Header por rota substituído por decisão única em
+  `layout.tsx` (shell por sessão); self-heal de permissões do admin no
+  banco (RN-PERM-007); logout extraído para Server Action própria; typo do
+  pedido do usuário no catálogo de avatares interpretado e registrado;
+  observações não bloqueantes do Validator/Security Specialist registradas
+  como sugestões futuras.

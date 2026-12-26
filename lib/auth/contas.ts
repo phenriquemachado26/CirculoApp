@@ -11,6 +11,25 @@ export interface Conta {
   atualizado_em: string;
 }
 
+const FUNCIONALIDADES_PADRAO = ["perfil", "vinculos", "mapa"] as const;
+
+/**
+ * RN-PERM-007: Garante que as três permissões de uma conta admin estejam
+ * persistidas como habilitadas no banco — não apenas liberadas em runtime
+ * pelo bypass de `verificarPermissao`. Idempotente via a chave única
+ * `uq_conta_funcionalidade`.
+ */
+async function garantirPermissoesAdmin(contaId: number): Promise<void> {
+  for (const funcionalidade of FUNCIONALIDADES_PADRAO) {
+    await execute(
+      `INSERT INTO permissoes (conta_id, funcionalidade, habilitada)
+       VALUES (?, ?, true)
+       ON DUPLICATE KEY UPDATE habilitada = true`,
+      [contaId, funcionalidade]
+    );
+  }
+}
+
 /**
  * Obtém ou cria uma conta de forma idempotente.
  *
@@ -40,7 +59,13 @@ export async function obterOuCriarConta({
 
   if (contas.length > 0) {
     // RN-AUTH-003: Login repetido, retornar existente
-    return contas[0];
+    const conta = contas[0];
+    // RN-PERM-007: Para admin, persistir as três permissões como habilitadas
+    // (não só bypass em runtime) — autocurativo a cada login.
+    if (conta.papel === "admin") {
+      await garantirPermissoesAdmin(conta.id);
+    }
+    return conta;
   }
 
   // Primeira vez: criar conta idempotentemente
@@ -82,7 +107,7 @@ export async function obterOuCriarConta({
 
   // Inserir as três permissões desligadas por padrão
   // RN-AUTH-002: Primeira vez vira "usuario" com 3 perms = false
-  for (const funcionalidade of ["perfil", "vinculos", "mapa"]) {
+  for (const funcionalidade of FUNCIONALIDADES_PADRAO) {
     try {
       await execute(
         `INSERT INTO permissoes (conta_id, funcionalidade, habilitada)

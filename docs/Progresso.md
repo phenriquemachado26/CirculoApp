@@ -74,6 +74,25 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   só os tokens de cor já existentes em `app/globals.css`, com `Header`
   oculto nessa rota. Documentação completa sincronizada (ver tabela no
   resumo da tarefa).
+- **Navegação lateral, header de identidade e Visão Geral (2026-12-26)**:
+  **concluída**, Validator e Security Specialist aprovaram de primeira
+  (subagentes Sonnet independentes). Implementada diretamente por mim.
+  Escopo: `app/layout.tsx` decide o shell (Header+Sidebar) por sessão, não
+  mais por rota (ADR-012); novo `components/Sidebar.tsx` (menu lateral,
+  responsivo); `Header` reescrito (identidade — avatar/nome/email/papel —
+  + logout via nova Server Action `lib/actions/auth.ts`, logo sempre
+  apontando para `/visao-geral`); catálogo de avatares trocado de 10 ícones
+  de natureza para 15 papéis familiares (RN-PERFIL-004 revisada); perfil
+  pré-preenche o nome com o da conta Google quando ainda não há perfil salvo
+  (RN-PERFIL-006); permissões do admin passam a ser persistidas como
+  habilitadas no banco, não só bypass em runtime (RN-PERM-007, self-heal em
+  `lib/auth/contas.ts` + `scripts/provisionar-admin.mjs`); novo dashboard
+  `/visao-geral` (T-06) com indicadores reais (conta, permissões, perfil
+  preenchido, e contagens agregadas do sistema para admin via nova Server
+  Action `obterEstatisticasSistema`); cores hardcoded de
+  `app/configuracoes/page.tsx` padronizadas para os tokens do design system;
+  padding lateral reduzido em todas as páginas pós-login. 13 novos testes
+  (`tests/unit/contas.test.ts`, `tests/unit/permissoes-acao.test.ts`).
 
 ## Backlog (próximos passos, nesta ordem)
 
@@ -149,6 +168,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Fase 3 — commit e push final | lint/typecheck/test (17/17)/build reverificados por mim uma última vez antes do push. Commit `4904167` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`fa71822..4904167`) — dispara deploy real na Hostinger (ADR-010) |
 | 2026-12-26 | Incidente: primeiro login real em produção falhou em cascata (3 variáveis de ambiente erradas: `AUTH_URL`, `MYSQL_USER`/`MYSQL_HOST`, `MYSQL_DATABASE` — todas copiadas do `.env.local`, que usa placeholders de propósito) | Diagnosticado via log real do Node.js no hPanel (pedido ao usuário); cada variável corrigida uma a uma no painel da Hostinger pelo usuário. Login funcionou no final (conta `phenriquemachado26@gmail.com`, já `papel: admin`) |
 | 2026-12-26 | Bug de UX descoberto no primeiro login real: `Header` ficava oculto em toda a rota `/`, inclusive para quem já estava autenticado — home virava beco sem saída (sem cabeçalho e sem a antiga grade de links, já removida) | Corrigido: `Header` ganhou prop `temSessao` (calculada em `layout.tsx` via `auth()`); só se esconde em `/` quando NÃO há sessão. lint/typecheck/test (17/17)/build reverificados |
+| 2026-12-26 | Navegação lateral (Sidebar), header de identidade, catálogo de 15 avatares familiares, permissões do admin persistidas (RN-PERM-007), dashboard Visão Geral (T-06) | Implementado diretamente por mim; lint/typecheck/test (23/23)/build reverificados; CSS novo confirmado compilado (`npm start` + inspeção do CSS gerado). Validator: APPROVED de primeira. Security Specialist: APPROVED de primeira (observação não bloqueante: leituras novas sem try/catch, mesmo padrão pré-existente de `obterPerfil`) |
 
 ## Histórico
 
@@ -171,3 +191,9 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   ambiente erradas no painel da Hostinger; bug de UX do `Header` oculto
   para usuário autenticado corrigido; `scripts/provisionar-admin.mjs` e a
   migração `002-perfis.sql` confirmados já aplicados.
+- 2026-12-26 — Navegação lateral + header de identidade + Visão Geral:
+  `app/layout.tsx` passa a decidir o shell por sessão, não por rota
+  (ADR-012); `Sidebar` novo; `Header` reescrito com identidade e logout;
+  catálogo de avatares revisado (15 papéis familiares); permissões do admin
+  persistidas (RN-PERM-007); dashboard `/visao-geral` novo (T-06);
+  documentação sincronizada nos 11 documentos de governança.
