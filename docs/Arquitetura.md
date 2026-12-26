@@ -53,6 +53,16 @@ background geolocation. Isso implica:
   verdade (RN-MAPA-001), e comunicação clara ao titular sobre o consumo de
   bateria — não pode virar "rastreamento oculto" (seção 8 do prompt mestre).
 
+**Correção de escopo (2026-12-26, decisão do usuário para a Fase 6)**:
+submissão às lojas (TestFlight/Play Store) fica **fora de escopo por
+enquanto** — a validação com usuários reais acontece primeiro via
+distribuição manual de APK Android pelo WhatsApp (ver
+`releases/android/README.md`), sem conta Google Play Developer nem revisão
+de loja nenhuma. iOS segue sem solução equivalente: a Apple não tem um
+caminho de instalação fora de App Store/TestFlight, e mesmo TestFlight
+exige a conta Apple Developer Program paga — por isso, iOS fica
+explicitamente fora de escopo desta etapa, não só a submissão pública.
+
 ### ADR-005 — Banco de dados: MySQL sem ORM (a partir da Fase 2)
 
 Mesmo padrão de "Meu Amigo José": MySQL hospedado na Hostinger, acesso via
@@ -354,3 +364,7 @@ sem precisar de uma coluna booleana separada.
   (RN-MAPA-004). Nova tabela `localizacoes`
   (`db/migrations/004-localizacao.sql`). Autorização por objeto via vínculo
   ativo (RN-MAPA-005), reaproveitando `vinculos` da Fase 4.
+- 2026-12-26 — ADR-004 corrigida: Fase 6 restrita a Android nesta etapa,
+  distribuição manual de APK pelo WhatsApp (`releases/android/`), sem
+  submissão a nenhuma loja por enquanto; iOS fica fora de escopo (exige
+  conta Apple Developer Program mesmo só para TestFlight).

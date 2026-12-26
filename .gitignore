@@ -45,3 +45,7 @@ yarn-error.log*
 # Testing
 playwright-report/
 test-results/
+
+# Builds Android (APK) — binários não entram no Git (infla o repositório);
+# ver releases/android/README.md para como distribuir cada versão.
+releases/**/*.apk

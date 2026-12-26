@@ -24,6 +24,7 @@ CirculoApp/
 ├── lib/actions/vinculos.ts    # convites, vínculos direcionais, bloqueio (Fase 4)
 ├── lib/actions/localizacao.ts # compartilhar/parar/listar localização, autorização por objeto (Fase 5)
 ├── mobile/                    # scaffold Expo (vazio nesta fase — ADR-002)
+├── releases/android/          # APKs de teste por versão (Fase 6, distribuição via WhatsApp, sem loja)
 ├── docs/                      # governança documental (este diretório)
 └── .claude/plans/             # planos de execução por tarefa
 ```
@@ -175,3 +176,6 @@ existirem (ADR-004).
   compartilhamento real de localização (Leaflet + OpenStreetMap, polling);
   novo `lib/actions/localizacao.ts` e `components/mapa/`; nova tabela
   `localizacoes`. Autorização por objeto via vínculo ativo (RN-MAPA-005).
+- 2026-12-26 — Fase 6 (escopo decidido): novo `releases/android/`, convenção
+  de versão + distribuição manual de APK via WhatsApp, sem loja por
+  enquanto; iOS fora de escopo desta etapa.

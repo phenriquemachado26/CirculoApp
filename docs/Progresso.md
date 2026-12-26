@@ -189,6 +189,31 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   loopback-only). App nativo (`mobile/`) continua fora de escopo — ver
   backlog da Fase 5 abaixo.
 
+- **Fase 6 — escopo decidido + estrutura de releases (2026-12-26)**: em
+  resposta à pergunta "é possível testar com usuários reais sem loja?", o
+  usuário decidiu restringir a Fase 6 a Android nesta etapa (ver resposta
+  completa registrada na conversa — Android permite instalar um APK direto,
+  sem conta de desenvolvedor nem revisão; iOS não tem equivalente livre,
+  o mínimo ainda é TestFlight + conta Apple Developer Program paga).
+  Criada a estrutura `releases/android/<versão>/` (convenção `V<major
+  2-dígitos>.<minor>`, ex. `V01.0`, `V01.1`, `V02.0`), cada pasta com o
+  `.apk` daquela versão + um `README.txt` em linguagem simples com o que
+  mudou. `.apk` fica fora do Git (`*.apk` em `releases/**` no
+  `.gitignore`) para não inflar o repositório com binários — só a
+  estrutura de pastas e os `README.txt` são versionados. Criada só a pasta
+  `V01.0` por enquanto (`README.txt` de placeholder, "pendente — ainda não
+  gerada"), já que a implementação real do app nativo (login, perfil,
+  pessoas vinculadas, mapa com localização em segundo plano) ainda não
+  começou — esta tarefa foi só a organização da estrutura de distribuição,
+  não a funcionalidade da Fase 6 em si. **Requisito adicional do usuário**:
+  quem já tiver uma versão instalada deve conseguir atualizar clicando no
+  link do `.apk` novo, sem desinstalar a anterior primeiro — documentado em
+  `releases/android/README.md` e `docs/Infraestrutura.md`: exige manter
+  entre builds o mesmo `package` (`com.circuloapp.mobile`, já fixo em
+  `mobile/app.json`), a mesma assinatura/keystore do EAS (nunca resetar via
+  `eas credentials`) e `versionCode` sempre crescente (`"appVersionSource":
+  "remote"` em `eas.json`, a criar no primeiro build real).
+
 ## Backlog (próximos passos, nesta ordem)
 
 1. Fase 1 — Fundação publicável: scaffold Next.js/Tailwind/shadcn/ui, home
@@ -210,7 +235,15 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
    localização em segundo plano no app nativo, fila de envio offline,
    testes em dispositivo físico (depende de contas Apple/Google Developer
    ainda não compradas — ver ADR-004).
-6. Fase 6 — PWA/passkeys web + submissão às lojas (TestFlight, Play Store).
+6. Fase 6 — App nativo Android funcional (login Google, perfil, pessoas
+   vinculadas, mapa com localização em segundo plano real) + distribuição
+   manual de APK pelo WhatsApp (`releases/android/`), sem Play Store nem
+   App Store por enquanto. **Decisão do usuário (2026-12-26)**: restringir
+   a Android nesta etapa para validar com usuários reais sem o custo/
+   processo de revisão de loja; iOS fica para quando/se a conta Apple
+   Developer Program for comprada. PWA/passkeys web seguem fora de escopo
+   desta etapa (eram parte do escopo original da Fase 6, ainda não
+   decididos).
 7. Fase 7 — Preparação operacional: segurança, privacidade, retenção, backups,
    observabilidade, carga, piloto consentido.
 
@@ -289,6 +322,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Correções pós-deploy: botões de vínculo "sem efeito" (faltava `revalidatePath`), `/configuracoes` escondendo contas já liberadas (RN-PERM-008), Sidebar sem filtro por permissão (nova RN-PERM-009), logout voltando para a página atual em vez da Home, Google sem seletor de conta | Implementado diretamente por mim a partir de 5 bugs reportados um a um pelo usuário testando em produção com duas contas Google; lint/typecheck/test (48/48)/build reverificados; documentação sincronizada nos 11 documentos de governança. Commit `ac4d156` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`9d98ee1..ac4d156`) — dispara deploy real na Hostinger (ADR-010) |
 | 2026-12-26 | Configurações: busca por email + accordion (RN-PERM-010); alterar papel usuario/admin pela interface foi recusado pelo usuário via `AskUserQuestion` (mantém RN-AUTH-007) | Novo `components/configuracoes/ListaContasPermissoes.tsx`; 5 testes novos, 53/53 no total; lint/typecheck/test/build reverificados; documentação sincronizada. Commit `74b12f0` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`753da9c..74b12f0`) — dispara deploy real na Hostinger (ADR-010) |
 | 2026-12-26 | Fase 5 — Mapa (só web): schema de localização, Server Actions com autorização por objeto, tela real com Leaflet/OpenStreetMap e polling | Decisões de arquitetura confirmadas via `AskUserQuestion` antes de implementar (ADR-016). Implementado diretamente por mim: `db/migrations/004-localizacao.sql`, `lib/actions/localizacao.ts`, `app/mapa/page.tsx` reescrita, `components/mapa/` (CompartilharLocalizacao, MapaVinculosClient/MapaVinculos). 8 testes novos, 61/61 no total. lint/typecheck/test/build reverificados (build confirma mitigação de SSR do Leaflet). Teste visual real (login Google + GPS) não possível localmente. Commit `333f124` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`992921c..333f124`) — dispara deploy real na Hostinger (ADR-010) |
+| 2026-12-26 | Fase 6 — escopo decidido (só Android, distribuição manual via WhatsApp, sem loja) + estrutura `releases/android/<versão>/` criada | Em resposta à pergunta do usuário sobre testar com usuários reais sem loja; `.apk` fora do Git (`.gitignore`), `README.txt` por versão como changelog simples; só `V01.0` criada (placeholder, app nativo ainda não implementado) |
 
 ## Histórico
 
@@ -337,3 +371,10 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   polling periódico, schema `localizacoes`, autorização por objeto via
   vínculo ativo (RN-MAPA-004/005, ADR-016); documentação sincronizada nos
   11 documentos de governança.
+- 2026-12-26 — Fase 6: escopo decidido (só Android, distribuição manual via
+  WhatsApp, sem loja); estrutura `releases/android/<versão>/` criada
+  (`.apk` fora do Git via `.gitignore`, `README.txt` por versão como
+  changelog simples); só `V01.0` criada como placeholder (app nativo ainda
+  não implementado); requisito de atualização in-place (sem desinstalar a
+  versão anterior) documentado: mesmo `package`, mesma assinatura/keystore
+  EAS e `versionCode` sempre crescente.

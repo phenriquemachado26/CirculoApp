@@ -179,9 +179,29 @@ publicado atualmente na Hostinger ainda é de antes deste fix.
 
 ## App nativo (mobile/)
 
-Scaffold Expo vazio nesta fase. Build via EAS (cloud), sem depender de macOS
-local. Nenhuma conta Apple Developer / Google Play configurada ainda — ver
-ADR-004 em `docs/Arquitetura.md` para os custos e riscos envolvidos.
+Scaffold Expo vazio ainda (funcionalidade real entra na Fase 6). Build via
+EAS (cloud), sem depender de macOS local. Nenhuma conta Apple Developer /
+Google Play configurada ainda — ver ADR-004 em `docs/Arquitetura.md` para
+os custos e riscos envolvidos.
+
+**Decisão da Fase 6 (2026-12-26)**: nenhuma loja por enquanto — só Android,
+distribuído manualmente. `eas build --platform android --profile preview`
+gera um `.apk` instalável direto (sem precisar do `.aab` exigido pela Play
+Store nem de conta Google Play Developer); o `.apk` baixado do link do EAS
+Build é compartilhado por WhatsApp com o grupo de teste. Pasta
+`releases/android/<versão>/` guarda o `.apk` de cada versão (fora do Git,
+`.gitignore`) e um `README.txt` simples com o que mudou — ver
+`releases/android/README.md` para a convenção completa. iOS segue fora de
+escopo (sem caminho de instalação sem conta Apple Developer Program).
+
+**Atualização in-place sem desinstalar (2026-12-26)**: para que o link do
+`.apk` de uma versão nova atualize por cima da anterior no aparelho (sem
+o usuário de teste precisar desinstalar), três coisas têm que se manter
+estáveis entre builds: mesmo `package` (`com.circuloapp.mobile`, fixo em
+`mobile/app.json`), mesma assinatura/keystore (nunca resetar credenciais
+Android via `eas credentials`) e `versionCode` sempre crescente (usar
+`"appVersionSource": "remote"` em `eas.json` para o EAS autoincrementar).
+Detalhe completo em `releases/android/README.md`.
 
 ## Histórico
 
@@ -208,3 +228,10 @@ ADR-004 em `docs/Arquitetura.md` para os custos e riscos envolvidos.
   `CHECK` nomeadas, obrigatório para o editor SQL do phpMyAdmin). Fase 5:
   nova migração `004-localizacao.sql` (tabela `localizacoes`), ainda não
   aplicada em produção.
+- 2026-12-26 — Fase 6: escopo restrito a Android (WhatsApp, sem loja) e
+  convenção `releases/android/<versão>/` documentadas; requisito de
+  atualização in-place (mesmo `package`, mesma assinatura, `versionCode`
+  crescente) registrado para quando o build real existir.
+- 2026-12-26 — Fase 6: decisão de distribuição só Android via APK
+  (`releases/android/`), sem submissão a loja por enquanto; `.apk` fora do
+  Git, `README.txt` por versão como changelog simples.
