@@ -116,6 +116,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Fase 2 — confirmação final (terceira rodada) + commit/push | Validator: APPROVED. Security Specialist: APPROVED. Commit `e625dea` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`1cbad10..e625dea`) |
 | 2026-12-26 | Bug de produção: página publicada sem CSS/JS (`output: "standalone"` sem copiar `public`/`.next/static`) | Corrigido: `scripts/preparar-deploy.mjs` criado + `build` atualizado; validado localmente (build, `.next/standalone/public` e `.next/standalone/.next/static` existem, `npm start` + `curl` confirmam CSS em 200); lint/typecheck/test reverificados. Usuário ainda precisa gerar novo build e republicar na Hostinger |
 | 2026-12-26 | Bug de produção persistiu após o fix acima — causa raiz real: `postcss.config.mjs` ausente (Tailwind nunca processado) + tokens de cor sem `@theme` em `app/globals.css` | Corrigido: `postcss.config.mjs` criado; `@theme inline` adicionado com os tokens de cor/raio usados pelos componentes. Verificado inspecionando o CONTEÚDO do CSS compilado (não só status HTTP): zero diretivas `@apply`/`@tailwind` cruas, classes reais presentes (`.flex`, `.border-border`, `.text-foreground`); confirmado também via `npm start` + `curl`. lint/typecheck/test reverificados |
+| 2026-12-26 | Orientação de configuração do Google Cloud Console (OAuth) + correção de `trustHost` ausente | `auth.config.ts` ganhou `trustHost: true` (sem ele, login falharia em produção na Hostinger com `UntrustedHost` — mesmo ajuste de "Meu Amigo José"); passo a passo completo documentado em `docs/Auth.md`. lint/typecheck/test reverificados |
 
 ## Histórico
 
@@ -126,3 +127,6 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   produção (CSS/JS ausentes no deploy real da Hostinger) diagnosticado;
   causa raiz real (`postcss.config.mjs` ausente + tokens sem `@theme`)
   encontrada e corrigida depois que o primeiro fix não resolveu.
+- 2026-12-26 — `trustHost: true` adicionado a `auth.config.ts` (login
+  falharia em produção sem isso); guia de configuração do Google Cloud
+  Console documentado em `docs/Auth.md`.

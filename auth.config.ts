@@ -16,4 +16,8 @@ export default {
     signIn: "/",
     error: "/",
   },
+  // Hostinger (Phusion Passenger) não está na lista de hosts auto-confiáveis
+  // do NextAuth — sem isso, login em produção falha com "UntrustedHost".
+  // Mesmo ajuste já usado em "Meu Amigo José", mesma hospedagem.
+  trustHost: true,
 } satisfies NextAuthConfig;

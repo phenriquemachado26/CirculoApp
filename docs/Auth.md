@@ -63,6 +63,104 @@ Ver `.env.example` e `docs/Infraestrutura.md` para a lista completa
 (`AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_URL`,
 `MYSQL_*`). Nenhum valor real neste repositório.
 
+## `trustHost` (obrigatório em produção na Hostinger)
+
+`auth.config.ts` define `trustHost: true`. Hostinger (Phusion Passenger) não
+está na lista de hosts que o NextAuth confia automaticamente (Vercel/Netlify/
+Cloudflare Pages estão; hospedagem genérica não) — sem isso, o login falha em
+produção com erro `UntrustedHost`. Mesmo ajuste já usado em "Meu Amigo José",
+mesma hospedagem. Bug encontrado e corrigido em 2026-12-26 (o arquivo não
+tinha essa opção até então).
+
+## Configurar as credenciais no Google Cloud Console
+
+Passo a passo para gerar `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`. Só o usuário
+pode fazer esta parte (requer conta Google e acesso ao domínio/painel
+Hostinger).
+
+### 1. Criar o projeto
+
+1. Acessar [console.cloud.google.com](https://console.cloud.google.com/).
+2. No seletor de projeto (topo, ao lado do logo "Google Cloud") → **Novo Projeto**.
+3. Nome: `circuloapp` (ou outro à sua escolha) → **Criar**.
+4. Selecionar o projeto recém-criado no seletor.
+
+### 2. Configurar a "Tela de permissão OAuth"
+
+1. Menu lateral (☰) → **APIs e serviços** → **Tela de permissão OAuth**.
+2. Tipo de usuário: **Externo** → **Criar**.
+3. Preencher:
+   - **Nome do app**: `CírculoApp`.
+   - **E-mail de suporte do usuário**: seu e-mail.
+   - **Logotipo** (opcional nesta fase).
+   - **Domínio do app / Página inicial** (opcional nesta fase, ainda sem
+     domínio definitivo).
+   - **E-mail de contato do desenvolvedor**: seu e-mail.
+4. **Salvar e continuar** nas telas seguintes (Escopos, Usuários de teste) —
+   não é preciso adicionar escopos extras para login básico (nome/e-mail/foto).
+5. **Importante**: enquanto o app estiver em modo "Teste" (padrão), só contas
+   Google cadastradas como "Usuários de teste" nessa tela conseguem logar.
+   Adicione seu próprio e-mail (e de quem mais for testar) ali, ou clique
+   **Publicar app** depois para liberar a qualquer conta Google (login básico
+   geralmente não exige verificação adicional do Google).
+
+### 3. Criar o Client ID / Client Secret
+
+1. Menu lateral → **APIs e serviços** → **Credenciais**.
+2. **+ Criar Credenciais** → **ID do cliente OAuth**.
+3. Tipo de aplicativo: **Aplicativo da Web**.
+4. Nome: `CírculoApp — Web` (só identificação interna).
+5. **Origens JavaScript autorizadas**, adicionar:
+   - `http://localhost:3000`
+   - `https://metric-deeppink-squid-10.hostingersite.com` (domínio temporário
+     da Hostinger em uso — trocar/adicionar o definitivo quando confirmado)
+6. **URIs de redirecionamento autorizados**, adicionar (formato exigido pelo
+   NextAuth: `/api/auth/callback/<provedor>`):
+   - `http://localhost:3000/api/auth/callback/google`
+   - `https://metric-deeppink-squid-10.hostingersite.com/api/auth/callback/google`
+7. **Criar**. O Google mostra o **Client ID** e o **Client Secret** — copiar
+   os dois (o Secret só aparece inteiro nesse momento; se perder, gera-se um
+   novo na mesma tela depois).
+
+### 4. Cadastrar as credenciais
+
+- **Desenvolvimento** (`.env.local`, nunca versionado):
+  ```
+  AUTH_GOOGLE_ID=<client id copiado>
+  AUTH_GOOGLE_SECRET=<client secret copiado>
+  ```
+  **Não** cadastrar `AUTH_URL` localmente — em `localhost:3000` o `Host` da
+  requisição já vem certo; fixar `AUTH_URL` obrigaria trocar o valor toda vez
+  que a porta mudasse.
+- **Produção**: cadastrar `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` e também
+  `AUTH_URL=https://metric-deeppink-squid-10.hostingersite.com` no painel
+  "app Node.js" da Hostinger (variáveis de ambiente) e reiniciar a aplicação
+  depois. `AUTH_URL` é necessário em produção porque o proxy da Hostinger não
+  repassa o `Host` público real para o processo Node (mesmo problema já
+  diagnosticado em "Meu Amigo José") — sem ele, o NextAuth monta a URL de
+  callback errada e o Google recusa com `redirect_uri_mismatch`.
+
+### 5. Gerar o `AUTH_SECRET`
+
+```bash
+npx auth secret
+# ou, sem instalar nada:
+openssl rand -base64 33
+```
+
+Colar o valor gerado em `AUTH_SECRET` (`.env.local` em dev; painel da
+Hostinger em produção — pode usar o mesmo valor ou um diferente por
+ambiente).
+
+### Se o domínio mudar depois
+
+Atualizar, na tela de **Credenciais** do Google Cloud Console, as **Origens
+JavaScript autorizadas** e os **URIs de redirecionamento** com o novo
+domínio; atualizar também `AUTH_URL` no painel da Hostinger e reiniciar a
+aplicação. Sem isso, o login para de funcionar em produção.
+
 ## Histórico
 
 - 2026-12-25 — Criação do documento na Fase 2.
+- 2026-12-26 — `trustHost: true` adicionado (bug de produção); passo a passo
+  de configuração do Google Cloud Console documentado.
