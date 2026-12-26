@@ -116,13 +116,14 @@ documentos abaixo forem avaliados e cada um receber um estado explícito:
 | `docs/Memoria.md`        | aprendizado não óbvio, armadilha de ambiente, comando descoberto ou decisão com motivo                                                                                      | `sem alteração`          |
 | `docs/Harness.md`        | papel, agente, fluxo de aprovação ou ferramenta do harness mudou                                                                                                            | `sem alteração`          |
 
-Documentos condicionais — estado inicial neste projeto (Fase 1):
+Documentos condicionais — estado atual:
 
-- `docs/Infraestrutura.md`: criado na Fase 1 (server.js, build, deploy preparado).
-- `docs/API.md`: ainda não existe — criar quando a primeira rota real nascer
-  (Fase 2, NextAuth).
-- `docs/Frontend.md`: criado na Fase 1 (design system inicial).
-- `docs/Auth.md`: ainda não existe — criar na Fase 2.
+- `docs/Infraestrutura.md`: criado na Fase 1, atualizado na Fase 2 (variáveis
+  de ambiente de auth/banco, migração inicial, script de bootstrap do admin).
+- `docs/API.md`: criado na Fase 2 (NextAuth + Server Actions de permissões).
+- `docs/Frontend.md`: criado na Fase 1, atualizado conforme novos componentes.
+- `docs/Auth.md`: criado na Fase 2 (login Google, sessão, papéis, bootstrap
+  do admin).
 
 ## Publicação (commit remoto / push / deploy)
 
@@ -157,5 +158,5 @@ Documentos condicionais (criados sob demanda, ver seção acima):
 
 - Infraestrutura: `docs/Infraestrutura.md`
 - Frontend: `docs/Frontend.md`
-- API: `docs/API.md` (ainda não existe)
-- Auth: `docs/Auth.md` (ainda não existe)
+- API: `docs/API.md`
+- Auth: `docs/Auth.md`

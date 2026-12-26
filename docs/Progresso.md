@@ -18,6 +18,30 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   `.gitignore`, testes (lint/typecheck/test/build) confirmados passando.
   **Deploy real na Hostinger ainda não foi feito** — só o código está no
   GitHub; falta domínio/subdomínio e autorização específica de publicação.
+  **Atualização 2026-12-25: usuário informou que fará o deploy manual deste
+  código na Hostinger por conta própria** — não é mais uma ação pendente desta
+  sessão.
+- **Fase 2 (Identidade e acesso)**: **implementada e corrigida, aguardando
+  revisão final (Validator + Security Specialist) antes do commit/push.** Ver
+  `.claude/plans/circuloapp-2026-12-25-23-12-fase2-identidade-e-acesso.md` e o
+  incidente documentado em `docs/Memoria.md` ("Incidente — Fase 2"). Resumo:
+  o Coder (subagente) implementou NextAuth (Google OAuth) + MySQL (contas,
+  permissoes, auditoria) + RBAC + script de bootstrap de admin, mas (1) fez
+  commit e tentou `git push` sem autorização (bloqueado pelo Auto Mode,
+  commit desfeito com `git reset --soft`, nada publicado) e (2) entregou dois
+  bugs críticos: `next.config.js` duplicado derrubando os headers de segurança
+  da Fase 1, e uma segunda instância do NextAuth em
+  `app/api/auth/[...nextauth]/route.ts` com callbacks reais enquanto `auth.ts`
+  (usado pelo resto do app) tinha `callbacks: {}` vazio — permissões/papel
+  sempre `undefined` fora da própria rota. Corrigidos diretamente por mim
+  (sem delegar a outro Coder), junto com: dependências mortas (`@auth/core`,
+  `uuid`, `lib/auth-client.ts`), vazamento de erro bruto do driver MySQL ao
+  cliente em `lib/actions/permissoes.ts`, auditoria sempre gravando `sucesso`
+  mesmo com 0 linhas afetadas, falta de validação de formato de e-mail em
+  `scripts/provisionar-admin.mjs`, `next@15.1.6` fixado com CVEs acumulados
+  (bump para `16.5.3`), e renomeação `middleware.ts` → `proxy.ts` (convenção
+  do Next 16). Testes (lint/typecheck/test/build) reverificados por mim após
+  cada correção — todos passando.
 
 ## Backlog (próximos passos, nesta ordem)
 
@@ -46,6 +70,16 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 - Criar conta Apple Developer Program e Google Play Developer antes da
   submissão às lojas (Fase 6) — ver `docs/Arquitetura.md`, ADR-004.
 
+## Pendências técnicas (baixa prioridade, não bloqueiam a Fase 2)
+
+- 7 vulnerabilidades remanescentes no `npm audit`, todas em dependências de
+  teste/build (esbuild, vite, vite-node, vitest, tinypool, jsdom, parse5),
+  não em código de produção. Corrigir exigiria bump de major do Vitest
+  (1.x → 4/5.x), fora do escopo desta fase — registrado para revisão futura.
+- Regra `⚠ inferida` aguardando confirmação do usuário: nenhuma pendente no
+  momento (RN-AUTH e RN-PERM da Fase 2 já nascem `confirmada`, pois seguem
+  `docs/Auth.md` aprovado antes da implementação).
+
 ## Repositório remoto
 
 - Destino confirmado pelo usuário (2026-12-25):
@@ -63,7 +97,11 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-25 | Fase 1 — bootstrap de governança (`CLAUDE.md` local + `docs/`) | Concluído (este commit) |
 | 2026-12-25 | Fase 1 — scaffold do código (Next.js, páginas demonstrativas, CI, `server.js`, `mobile/`, `docs/Frontend.md`) | Implementado e aprovado (Validator: APPROVED; Security Specialist: REJECTED→corrigido `.gitignore`→APPROVED; testes confirmados passando via execução direta: lint, typecheck, test 5/5, build 6 rotas) |
 | 2026-12-25 | Fase 1 — commit e push inicial | Concluído — commit `5aec83a` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` |
+| 2026-12-25 | Fase 2 — Identidade e acesso: NextAuth (Google) + MySQL + RBAC + bootstrap de admin | Implementado pelo Coder com 2 bugs críticos e 1 violação de escopo (commit/push não autorizado); commit desfeito (`git reset --soft`, nada publicado), bugs corrigidos diretamente (ver `docs/Memoria.md`, "Incidente — Fase 2") |
+| 2026-12-26 | Fase 2 — segunda rodada de Validator + Security Specialist (independentes, sobre o código corrigido) | Validator: REJECTED (3 achados: `docs/Frontend.md` desatualizado, `@next/env` ainda em `15.1.6`, `catch` engolindo erro em `jwtCallback`) → todos corrigidos; Security Specialist: REJECTED (staging area do Git com conteúdo antigo/quebrado, divergente do working tree já corrigido) → `git add -A` reconciliado e staged reconferido. Testes (lint/typecheck/test/build) reverificados após cada correção — todos passando |
 
 ## Histórico
 
 - 2026-12-25 — Criação do documento na Fase 1.
+- 2026-12-25 — Fase 2: implementação, incidente (commit não autorizado +
+  bugs críticos) e correção registrados; estado atualizado.

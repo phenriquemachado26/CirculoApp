@@ -2,6 +2,10 @@
 const nextConfig = {
   output: "standalone",
 
+  // mysql2 usa APIs nativas do Node; mantê-lo fora do bundle do servidor
+  // evita que o Next tente empacotá-lo (necessário desde a Fase 2).
+  serverExternalPackages: ["mysql2"],
+
   async headers() {
     return [
       {

@@ -1,0 +1,101 @@
+import { execute, query } from "@/lib/db";
+
+export interface Conta {
+  id: number;
+  google_sub: string;
+  email: string;
+  email_verificado: boolean;
+  papel: "usuario" | "admin";
+  estado: string;
+  criado_em: string;
+  atualizado_em: string;
+}
+
+/**
+ * Obtém ou cria uma conta de forma idempotente.
+ *
+ * RN-AUTH-004: Se email_verificado for falso, lança erro sem tocar no banco.
+ * RN-AUTH-002: Primeiro login cria conta com papel "usuario" e 3 permissões desligadas.
+ * RN-AUTH-003: Login repetido nunca sobrescreve papel nem permissões.
+ */
+export async function obterOuCriarConta({
+  googleSub,
+  email,
+  emailVerificado,
+}: {
+  googleSub: string;
+  email: string;
+  emailVerificado: boolean;
+}): Promise<Conta> {
+  // RN-AUTH-004: Rejeitar email não verificado
+  if (!emailVerificado) {
+    throw new Error("Email não verificado pelo provedor. Login rejeitado.");
+  }
+
+  // Buscar conta existente por google_sub
+  const contas = await query<Conta>(
+    "SELECT * FROM contas WHERE google_sub = ?",
+    [googleSub]
+  );
+
+  if (contas.length > 0) {
+    // RN-AUTH-003: Login repetido, retornar existente
+    return contas[0];
+  }
+
+  // Primeira vez: criar conta idempotentemente
+  // Usar INSERT ... ON DUPLICATE KEY UPDATE para evitar race condition
+  try {
+    await execute(
+      `INSERT INTO contas (google_sub, email, email_verificado, papel, estado)
+       VALUES (?, ?, ?, 'usuario', 'ativo')
+       ON DUPLICATE KEY UPDATE
+         email = VALUES(email),
+         email_verificado = VALUES(email_verificado)`,
+      [googleSub, email, true]
+    );
+  } catch (err: any) {
+    // Se ainda assim houver erro de duplicate, buscar novamente (race condition)
+    if (err.code === "ER_DUP_ENTRY") {
+      const contas2 = await query<Conta>(
+        "SELECT * FROM contas WHERE google_sub = ?",
+        [googleSub]
+      );
+      if (contas2.length > 0) {
+        return contas2[0];
+      }
+    }
+    throw err;
+  }
+
+  // Buscar a conta criada
+  const contasCriadas = await query<Conta>(
+    "SELECT * FROM contas WHERE google_sub = ?",
+    [googleSub]
+  );
+
+  if (contasCriadas.length === 0) {
+    throw new Error("Falha ao criar conta");
+  }
+
+  const contaCriada = contasCriadas[0];
+
+  // Inserir as três permissões desligadas por padrão
+  // RN-AUTH-002: Primeira vez vira "usuario" com 3 perms = false
+  for (const funcionalidade of ["perfil", "vinculos", "mapa"]) {
+    try {
+      await execute(
+        `INSERT INTO permissoes (conta_id, funcionalidade, habilitada)
+         VALUES (?, ?, false)
+         ON DUPLICATE KEY UPDATE
+           funcionalidade = VALUES(funcionalidade)`,
+        [contaCriada.id, funcionalidade]
+      );
+    } catch (err) {
+      // Se falhar, é ok (já existem)
+      console.error(`Erro ao inserir permissão ${funcionalidade}:`, err);
+    }
+  }
+
+  return contaCriada;
+}

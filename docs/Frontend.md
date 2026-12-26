@@ -91,6 +91,64 @@ import CardEmConstrucao from "@/components/CardEmConstrucao";
 />
 ```
 
+### 3. `AvisoAguardandoLiberacao` (components/AvisoAguardandoLiberacao.tsx)
+
+**Propósito:** Aviso de "aguardando liberação" (RN-PERM-005) — exibido quando a
+conta autenticada ainda não tem uma permissão específica (perfil/vínculos/mapa)
+habilitada por um admin.
+
+**Features:**
+- Cartão de destaque em amarelo (`yellow-50`/`yellow-950` claro/escuro), ícone
+  `Clock` (lucide-react)
+- Mensagem nomeando a funcionalidade bloqueada e explicando que um admin fará a
+  revisão
+- Navegação preservada: link para voltar à página inicial (usuário nunca fica
+  "preso")
+- Client Component (`"use client"`), sem chamadas a Server Actions
+
+**Props:**
+```ts
+interface AvisoAguardandoLiberacaoProps {
+  funcionalidade: string; // ex: "Mapa", "Pessoas vinculadas", "Meu perfil"
+}
+```
+
+**Uso:**
+```tsx
+import AvisoAguardandoLiberacao from "@/components/AvisoAguardandoLiberacao";
+
+<AvisoAguardandoLiberacao funcionalidade="Mapa" />
+```
+
+### 4. `PermissaoToggle` (interno de `app/configuracoes/page.tsx`)
+
+**Propósito:** Painel admin de gerenciamento de permissões (Fase 2) — toggle
+individual de uma permissão (perfil/vínculos/mapa) de uma conta pendente.
+
+**Features:**
+- Componente de servidor interno (não exportado, não reutilizável fora desta
+  página) — renderizado dentro do loop de contas pendentes em
+  `ConfiguracoesPage`
+- Cada instância é um `<form>` com Server Action inline (`"use server"`) que
+  chama `atualizarPermissao(contaId, funcionalidade, novoEstado)`
+- Botão alterna cor/rótulo conforme estado atual (`habilitada` → vermelho
+  "Desabilitar"; `!habilitada` → verde "Habilitar")
+- Autorização de admin já verificada antes, na própria `ConfiguracoesPage`
+  (`session.user.papel !== "admin"`), e novamente no servidor dentro da Server
+  Action (defesa em profundidade)
+
+**Props:**
+```ts
+{
+  contaId: number;
+  funcionalidade: Funcionalidade; // "perfil" | "vinculos" | "mapa"
+  habilitada: boolean;
+}
+```
+
+**Uso:** Apenas interno a `app/configuracoes/page.tsx`, dentro do mapeamento
+de `contasPendentes` retornado por `listarContasPendentes()`.
+
 ## Layouts e padrões
 
 ### Página com seção centralizada
@@ -174,3 +232,6 @@ Testado com https://webaim.org/resources/contrastchecker/
 
 - 2026-12-25 — Criação do documento na Fase 1 (design system inicial, Header e
   CardEmConstrucao).
+- 2026-12-25 — Fase 2: documentados `AvisoAguardandoLiberacao` (aviso de
+  permissão pendente, RN-PERM-005) e `PermissaoToggle` (painel admin de
+  permissões em `app/configuracoes/page.tsx`).

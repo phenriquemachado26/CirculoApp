@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { MapPin } from "lucide-react";
+import { MapPin, LogOut } from "lucide-react";
+import { auth, signOut, signIn } from "@/auth";
 
-export default function Home() {
+export default async function Home() {
+  const session = await auth();
   return (
     <div className="flex flex-col min-h-screen">
       {/* Hero Section */}
@@ -34,17 +36,51 @@ export default function Home() {
             </p>
           </div>
 
-          {/* Botão Desabilitado */}
+          {/* Autenticação */}
           <div className="pt-4">
-            <button
-              disabled
-              className="inline-flex items-center justify-center rounded-lg bg-accent/50 text-white px-8 py-3 font-semibold cursor-not-allowed opacity-60"
-            >
-              Entrar com Google — Disponível em breve
-            </button>
-            <p className="text-sm text-muted-foreground mt-4">
-              A autenticação estará disponível na Fase 2 do roadmap
-            </p>
+            {session && session.user ? (
+              <div className="space-y-4">
+                <div className="p-4 rounded-lg bg-accent/10 border border-accent/30">
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Conectado como:
+                  </p>
+                  <p className="font-semibold text-foreground">
+                    {session.user.email}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Papel: <span className="font-medium">{session.user.papel}</span>
+                  </p>
+                </div>
+                <form
+                  action={async () => {
+                    "use server";
+                    await signOut();
+                  }}
+                >
+                  <button
+                    type="submit"
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-destructive/80 hover:bg-destructive text-white px-8 py-3 font-semibold transition-colors"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Sair
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <form
+                action={async () => {
+                  "use server";
+                  await signIn("google");
+                }}
+              >
+                <button
+                  type="submit"
+                  className="inline-flex items-center justify-center rounded-lg bg-accent text-white px-8 py-3 font-semibold hover:bg-accent/90 transition-colors"
+                >
+                  Entrar com Google
+                </button>
+              </form>
+            )}
           </div>
 
           {/* Links Demonstrativos */}

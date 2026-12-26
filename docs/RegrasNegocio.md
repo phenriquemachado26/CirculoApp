@@ -88,15 +88,38 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
 
 ## Entidades (E-NOME)
 
-Conceituais, descritas na seção 7 do prompt mestre — schema completo entra na
-Fase 2 em diante. Status `a definir` até o schema real ser implementado e
-revisado pelo Validator/Security Specialist:
+- **E-CONTA** `confirmada` (Fase 2) — `contas(id, google_sub ÚNICO, email,
+  email_verificado, papel enum[usuario,admin], estado, criado_em,
+  atualizado_em)`. Ver `db/migrations/001-contas-permissoes-auditoria.sql` e
+  `docs/Auth.md`.
+- **E-PERMISSAO** `confirmada` (Fase 2) — `permissoes(conta_id, funcionalidade
+  enum[perfil,vinculos,mapa], habilitada, responsavel_id, atualizado_em)`.
+- **E-AUDITORIA** `confirmada` (Fase 2) — `auditoria(id, ator_id, acao,
+  alvo_id, data, resultado)` — nunca grava token ou coordenada.
+- **E-PERFIL**, `E-CONVITE`, `E-CONSENTIMENTO_DIRECIONAL`, `E-PERSONALIZACAO`,
+  `E-LOCALIZACAO_ATUAL`, `E-NOTIFICACAO`, `E-CREDENCIAL_WEBAUTHN` — ainda
+  `a definir`, schema entra nas Fases 3 a 6.
 
-- `E-CONTA`, `E-PERFIL`, `E-PERMISSAO`, `E-CONVITE`, `E-CONSENTIMENTO_DIRECIONAL`,
-  `E-PERSONALIZACAO`, `E-LOCALIZACAO_ATUAL`, `E-NOTIFICACAO`, `E-AUDITORIA`,
-  `E-CREDENCIAL_WEBAUTHN`.
+## Autenticação e permissões — detalhamento da Fase 2 (RN-AUTH / RN-PERM)
+
+- **RN-AUTH-006** `confirmada` — A sessão (JWT do NextAuth) carrega apenas
+  identidade mínima (id da conta, `sub` do Google, papel). Permissões
+  individuais (perfil/vínculos/mapa) nunca são confiadas a partir do token:
+  toda rota/Server Action protegida consulta `permissoes` no banco a cada
+  chamada, para que uma revogação tenha efeito imediato (RN-PERM-003).
+- **RN-AUTH-007** `confirmada` — O administrador inicial nunca é promovido
+  automaticamente pelo fluxo de login. Promoção só acontece pelo script
+  manual `scripts/provisionar-admin.mjs`, rodado por quem tem acesso direto
+  ao banco de produção, sobre uma conta que já existe (já logou ao menos uma
+  vez). Ver ADR-008 em `docs/Arquitetura.md`.
+- **RN-PERM-005** `confirmada` — Usuário sem uma permissão específica vê, na
+  rota correspondente, um aviso claro de "aguardando liberação" (não um erro,
+  não uma tela em branco), preservando a navegação para as demais seções já
+  liberadas e para sair da conta.
 
 ## Histórico
 
 - 2026-12-25 — Criação do documento na Fase 1 (Fundação publicável), com regras
   extraídas do prompt mestre fornecido pelo usuário.
+- 2026-12-25 — Fase 2: E-CONTA/E-PERMISSAO/E-AUDITORIA confirmadas com schema
+  real; RN-AUTH-006/007 e RN-PERM-005 adicionadas.

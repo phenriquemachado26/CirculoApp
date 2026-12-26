@@ -1,0 +1,49 @@
+# API — CírculoApp
+
+## Autenticação
+
+- `GET/POST /api/auth/[...nextauth]` — rotas padrão do NextAuth.js (sign-in,
+  callback, sign-out, sessão). Não documentadas endpoint a endpoint aqui;
+  seguem o contrato padrão do NextAuth.js v5.
+
+## Server Actions (não são rotas HTTP próprias, mas são a "API" real desta fase)
+
+Todas derivam o ator da sessão do servidor (nunca de um id enviado pelo
+cliente) e verificam autorização por objeto a cada chamada (RN-PERM-002).
+
+### `listarContasPendentes()` — `lib/actions/permissoes.ts`
+
+- Acesso: só `papel = admin`.
+- Retorna: lista paginada de contas com pelo menos uma permissão desligada,
+  para o destaque de pendências do painel admin.
+- Erro: `403` (como exceção tratada) se quem chama não é admin — checado no
+  servidor, não só escondido na UI.
+
+### `atualizarPermissao(contaId, funcionalidade, habilitada)` — `lib/actions/permissoes.ts`
+
+- Acesso: só `papel = admin`.
+- Efeito: atualiza `permissoes.habilitada` para a conta-alvo, grava
+  `responsavel_id` = id de quem chamou, grava linha em `auditoria`.
+- Validação: `funcionalidade` restrita ao enum (`perfil`, `vinculos`,
+  `mapa`) — nunca aceita valor arbitrário do cliente sem checar contra o
+  enum do banco.
+- Revogação tem efeito imediato na próxima checagem de permissão (não há
+  cache a invalidar, porque nunca existiu cache — ver ADR-007).
+
+## Autorização por objeto
+
+Nenhum endpoint genérico enumera contas ou vínculos para quem não é admin.
+Toda leitura de uma conta específica verifica que quem pergunta é a própria
+conta ou um admin agindo dentro do escopo de `permissoes` (nunca de dados de
+localização/vínculo, que não existem ainda nesta fase).
+
+## Erros
+
+Mensagens de erro nunca expõem stack trace, SQL ou detalhe interno — erro
+genérico para o cliente, detalhe completo só em log de servidor (sem dado
+sensível nesse log).
+
+## Histórico
+
+- 2026-12-25 — Criação do documento na Fase 2 (gatilho: primeira rota/Server
+  Action reais do projeto).

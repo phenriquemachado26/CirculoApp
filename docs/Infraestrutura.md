@@ -21,11 +21,31 @@
 
 ## Variáveis de ambiente
 
-Nenhuma variável sensível é necessária na Fase 1 (sem auth, sem banco). A
-partir da Fase 2, replicar o padrão de "Meu Amigo José": `MYSQL_HOST`,
+A partir da Fase 2 (replicando o padrão de "Meu Amigo José"): `MYSQL_HOST`,
 `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `AUTH_SECRET`,
 `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_URL`. Nunca commitar valores reais
-— apenas `.env.example` com nomes de variável, sem valores.
+— apenas `.env.example` com nomes de variável, sem valores. `AUTH_SECRET` é
+obrigatório mesmo em desenvolvimento (o NextAuth lança erro sem ele).
+
+Pendência do usuário antes de testar localmente ou publicar a Fase 2: criar
+um projeto no Google Cloud Console (tela de consentimento OAuth + credencial
+"Web application", com `AUTH_URL`/callback configurados) e uma instância
+MySQL (local para dev, Hostinger para produção) e preencher essas variáveis
+em `.env.local` (nunca versionado).
+
+## Banco de dados
+
+- Migração inicial: `db/migrations/001-contas-permissoes-auditoria.sql` —
+  roda manualmente contra o MySQL (local ou Hostinger) antes do primeiro
+  login funcionar de verdade. Não há ferramenta de migração automática ainda
+  (avaliar se vale a pena introduzir uma a partir da Fase 4, quando o número
+  de migrações crescer).
+
+## Provisionamento do administrador inicial
+
+`node scripts/provisionar-admin.mjs --email=<email>` — rodado manualmente,
+nunca pelo fluxo de login. Requer acesso às variáveis `MYSQL_*` do ambiente
+alvo (local ou produção). Ver `docs/Auth.md` para o procedimento completo.
 
 ## CI
 
@@ -52,3 +72,5 @@ ADR-004 em `docs/Arquitetura.md` para os custos e riscos envolvidos.
 
 - 2026-12-25 — Criação do documento na Fase 1 (gatilho: `server.js`, build e
   preparo de deploy).
+- 2026-12-25 — Fase 2: novas variáveis de ambiente (MySQL + NextAuth),
+  migração inicial do banco e script de provisionamento do admin.

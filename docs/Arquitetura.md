@@ -65,15 +65,53 @@ NextAuth.js para o fluxo Google OAuth do PBI02; Argon2id via `hash-wasm` caso
 seja necessário algum fallback de credencial local (a confirmar na Fase 2 —
 o prompt mestre não exige senha própria, só Google + biometria/passkey).
 
+### ADR-007 — Sessão JWT com identidade mínima; permissões sempre do banco
+
+NextAuth com estratégia `jwt` (sem tabela de sessão própria): o token carrega
+só `contaId`, `googleSub` e `papel`. As três permissões individuais (perfil,
+vínculos, mapa) nunca entram no token — são lidas de `permissoes` no banco a
+cada requisição protegida (Server Action ou rota). Motivo: RN-PERM-003 exige
+que revogar uma permissão interrompa o acesso imediatamente; um JWT assinado
+não pode ser invalidado antes de expirar, então ele só pode carregar o que é
+seguro ficar "desatualizado" por alguns minutos (identidade/papel), nunca o
+que precisa reagir na hora (permissões finas).
+
+### ADR-008 — Admin inicial: script manual, nunca automático
+
+Nenhum caminho do fluxo de login promove uma conta a `admin` sozinho — isso
+violaria a regra explícita do prompt mestre ("nunca promover automaticamente
+o primeiro visitante"). Em vez disso, `scripts/provisionar-admin.mjs` é
+rodado manualmente por quem tem acesso direto à infraestrutura (local,
+apontando para o banco de produção via variável de ambiente), e só promove
+uma conta que já existe. Todo uso do script grava uma linha em `auditoria`.
+
+### ADR-009 — `next` fixado em versão recente com patch de segurança; build sempre via `--webpack`
+
+Após a Fase 2 revelar (via `npm audit`) dezenas de advisories acumulados em
+`next@15.1.6` (vários críticos, incluindo RCE não autenticado), `next` passa
+a ser atualizado para `16.5.3` (igual ao "Meu Amigo José") e deve ser mantido
+em versão patched — `npm audit` entra na checklist padrão do Security
+Specialist a partir de agora. Build de produção usa `next build --webpack`
+(nunca o Turbopack default do Next 16): sem isso, `@apply` do Tailwind em
+CSS falha silenciosamente (sem erro, só warning) e o CSS base não é gerado
+corretamente. Next 16 também renomeou a convenção `middleware.ts` para
+`proxy.ts` — já adotado aqui.
+
 ## Camadas
 
 - **Apresentação**: `app/` (Next.js App Router), componentes em `components/`.
-- **Regras de negócio**: a partir da Fase 2, em `lib/` (Server Actions e
-  validações) — ainda não existe nesta fase.
-- **Persistência**: a partir da Fase 2, MySQL via `mysql2/promise`.
+- **Regras de negócio**: `lib/` (Server Actions e validações) — a partir da
+  Fase 2: `lib/auth/` (idempotência de conta, checagem de permissão),
+  `lib/actions/permissoes.ts`.
+- **Persistência**: MySQL via `mysql2/promise`, pool em `lib/db.ts` — a partir
+  da Fase 2.
 - **Integrações externas**: Google OAuth (Fase 2), biometria/WebAuthn (Fase 2/6),
   provedor de mapa a definir (Fase 5).
 
 ## Histórico
 
 - 2026-12-25 — Criação do documento na Fase 1, com ADR-001 a ADR-006.
+- 2026-12-25 — Fase 2: ADR-007 (sessão JWT + permissões sempre do banco) e
+  ADR-008 (admin inicial via script manual, nunca automático).
+- 2026-12-25 — Fase 2 (correção pós-revisão): ADR-009 (`next` atualizado para
+  16.5.3 por segurança, build sempre `--webpack`, `proxy.ts`).
