@@ -64,11 +64,9 @@ contas, que continua passando por vínculo e consentimento normais
    recusa promover mais de uma vez a mesma conta sem confirmação explícita no
    próprio comando.
 
-**Pendência da Fase 3**: `phenriquemachado26@gmail.com` é o primeiro admin
-definido pelo usuário. Depois que essa conta logar ao menos uma vez no site
-publicado, o usuário roda (com acesso direto ao banco de produção, que eu
-não tenho — host `127.0.0.1` da Hostinger é loopback-only):
-`node scripts/provisionar-admin.mjs --email=phenriquemachado26@gmail.com`.
+**Resolvido (2026-12-26)**: `phenriquemachado26@gmail.com` é o primeiro
+admin definido pelo usuário. Primeiro login real em produção confirmado,
+sessão já mostra `papel: admin`.
 
 ## Auditoria
 
@@ -185,3 +183,5 @@ aplicação. Sem isso, o login para de funcionar em produção.
 - 2026-12-26 — Fase 3: RN-PERM-006 (bypass de permissão do admin, só na
   própria conta) documentada; pendência de provisionar
   `phenriquemachado26@gmail.com` como primeiro admin em produção registrada.
+- 2026-12-26 — Primeiro login real em produção confirmado, conta já com
+  `papel: admin` — pendência de provisionamento resolvida.

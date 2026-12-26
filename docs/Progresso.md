@@ -101,13 +101,15 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 - Confirmar o plano Hostinger exato (nome do plano, recursos).
 - Criar conta Apple Developer Program e Google Play Developer antes da
   submissão às lojas (Fase 6) — ver `docs/Arquitetura.md`, ADR-004.
-- **Fase 3**: aplicar `db/migrations/002-perfis.sql` contra o MySQL de
-  produção da Hostinger (não executável por mim — host loopback-only) antes
-  do primeiro uso real do formulário de perfil em produção.
-- **Fase 3**: promover `phenriquemachado26@gmail.com` a admin em produção
-  (`node scripts/provisionar-admin.mjs --email=phenriquemachado26@gmail.com`)
-  depois que essa conta logar pelo menos uma vez no site publicado — mesmo
-  motivo acima, passo manual do usuário. Ver `docs/Auth.md`.
+- ~~**Fase 3**: aplicar `db/migrations/002-perfis.sql` contra o MySQL de
+  produção da Hostinger.~~ **Resolvido (2026-12-26)**: usuário rodou as
+  migrações via phpMyAdmin; tabelas `contas`/`permissoes`/`auditoria`/
+  `perfis` confirmadas existentes em produção.
+- ~~**Fase 3**: promover `phenriquemachado26@gmail.com` a admin em
+  produção.~~ **Resolvido (2026-12-26)**: primeiro login real em produção
+  confirmado funcionando, conta já aparece com `papel: admin` na sessão
+  (promoção já havia sido feita por via própria do usuário, sem precisar
+  de ação adicional nesta tarefa).
 
 ## Pendências técnicas (baixa prioridade, não bloqueiam a Fase 2)
 
@@ -145,6 +147,8 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Fase 3 — Perfil e personalização (login exigido nas 4 telas, formulário real de perfil com 10 avatares, bypass de permissão do admin, redesenho da tela de login) | Implementado diretamente por mim; lint/typecheck/test/build reverificados a cada mudança relevante |
 | 2026-12-26 | Fase 3 — Validator e Security Specialist independentes (subagentes Sonnet) | Security Specialist: APPROVED de primeira. Validator: REJECTED (sem testes cobrindo RN-PERM-006 e RN-PERFIL-001/004/005) → corrigido: `tests/unit/perfil.test.ts` criado (10 casos: bypass de admin, guarda de autenticação, campos vazios, limites de tamanho, avatar inválido, contaId sempre da sessão, erro genérico sem vazar detalhe); rastreabilidade arquivo+teste adicionada em `docs/RegrasNegocio.md`. lint/typecheck/test (17/17) reverificados. Validator reavaliado: APPROVED |
 | 2026-12-26 | Fase 3 — commit e push final | lint/typecheck/test (17/17)/build reverificados por mim uma última vez antes do push. Commit `4904167` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`fa71822..4904167`) — dispara deploy real na Hostinger (ADR-010) |
+| 2026-12-26 | Incidente: primeiro login real em produção falhou em cascata (3 variáveis de ambiente erradas: `AUTH_URL`, `MYSQL_USER`/`MYSQL_HOST`, `MYSQL_DATABASE` — todas copiadas do `.env.local`, que usa placeholders de propósito) | Diagnosticado via log real do Node.js no hPanel (pedido ao usuário); cada variável corrigida uma a uma no painel da Hostinger pelo usuário. Login funcionou no final (conta `phenriquemachado26@gmail.com`, já `papel: admin`) |
+| 2026-12-26 | Bug de UX descoberto no primeiro login real: `Header` ficava oculto em toda a rota `/`, inclusive para quem já estava autenticado — home virava beco sem saída (sem cabeçalho e sem a antiga grade de links, já removida) | Corrigido: `Header` ganhou prop `temSessao` (calculada em `layout.tsx` via `auth()`); só se esconde em `/` quando NÃO há sessão. lint/typecheck/test (17/17)/build reverificados |
 
 ## Histórico
 
@@ -162,3 +166,8 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   `RequerLogin`, bypass de permissão do admin na própria conta, formulário
   real de perfil com 10 avatares, tela de login redesenhada em duas
   colunas); documentação sincronizada nos 11 documentos de governança.
+- 2026-12-26 — Primeiro login real em produção: diagnosticado e corrigido
+  pelo usuário, com minha orientação, uma cascata de 3 variáveis de
+  ambiente erradas no painel da Hostinger; bug de UX do `Header` oculto
+  para usuário autenticado corrigido; `scripts/provisionar-admin.mjs` e a
+  migração `002-perfis.sql` confirmados já aplicados.

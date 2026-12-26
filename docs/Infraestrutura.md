@@ -58,6 +58,20 @@ A partir da Fase 2 (replicando o padrão de "Meu Amigo José"): `MYSQL_HOST`,
 — apenas `.env.example` com nomes de variável, sem valores. `AUTH_SECRET` é
 obrigatório mesmo em desenvolvimento (o NextAuth lança erro sem ele).
 
+**Atenção (incidente real, 2026-12-26)**: `.env.local` deste projeto usa,
+de propósito, valores de placeholder para `AUTH_URL` (`http://localhost:3000`)
+e para `MYSQL_*` (host/usuário/banco fictícios — o MySQL real da Hostinger é
+loopback-only e inacessível do PC de dev, então esses valores nunca
+importaram localmente). **Nunca copiar o `.env.local` inteiro para o painel
+de variáveis de ambiente de produção da Hostinger** — isso já causou uma
+cascata real de falhas de login (AUTH_URL apontando pro localhost do
+visitante, depois MySQL autenticando como `root`@`localhost`, depois banco
+`circuloapp_test` inexistente) até cada variável ser substituída pelo valor
+real de produção uma a uma. Em produção, `AUTH_URL` deve ser o domínio
+público do site e os `MYSQL_*` devem ser os valores reais mostrados no
+hPanel (Bancos de dados → MySQL), nunca os do `.env.local`. Detalhes
+completos do diagnóstico em `docs/Memoria.md`.
+
 Pendência do usuário antes de testar localmente ou publicar a Fase 2: criar
 um projeto no Google Cloud Console (tela de consentimento OAuth + credencial
 "Web application", com `AUTH_URL`/callback configurados) e uma instância
@@ -73,12 +87,9 @@ em `.env.local` (nunca versionado).
   de migrações crescer).
 - Migração da Fase 3: `db/migrations/002-perfis.sql` — cria a tabela
   `perfis` (uma linha por conta, `conta_id` como PK/FK para `contas.id`,
-  campos opcionais `nome_exibicao`/`apelido`/`avatar_slug`). **Pendência do
-  usuário**: aplicar esta migração contra o MySQL de produção da Hostinger —
-  não executável por mim, que não tenho acesso ao host `127.0.0.1`
-  (loopback-only, ver seção "Ambientes"). Rodar o `.sql` via phpMyAdmin do
-  hPanel ou terminal/SSH, se disponível, antes do primeiro uso real do
-  formulário de perfil em produção.
+  campos opcionais `nome_exibicao`/`apelido`/`avatar_slug`). **Aplicada em
+  produção (2026-12-26)**: usuário rodou via phpMyAdmin do hPanel; tabela
+  confirmada existente (vazia até o primeiro uso do formulário de perfil).
 
 ## Provisionamento do administrador inicial
 
@@ -86,14 +97,9 @@ em `.env.local` (nunca versionado).
 nunca pelo fluxo de login. Requer acesso às variáveis `MYSQL_*` do ambiente
 alvo (local ou produção). Ver `docs/Auth.md` para o procedimento completo.
 
-**Pendência da Fase 3**: promover `phenriquemachado26@gmail.com` a admin em
-produção. Pré-requisito: essa conta precisa ter feito login pelo menos uma
-vez no site publicado (o script só promove conta que já existe — RN-AUTH-007).
-Como não tenho acesso ao MySQL de produção (host loopback-only), este passo
-é do usuário: rodar `node scripts/provisionar-admin.mjs
---email=phenriquemachado26@gmail.com` com as variáveis `MYSQL_*` de produção
-no ambiente (ex.: via terminal/SSH da Hostinger, se disponível) depois desse
-primeiro login.
+**Resolvido (2026-12-26)**: `phenriquemachado26@gmail.com` já fez o primeiro
+login real em produção e a sessão já mostra `papel: admin` — a promoção já
+havia sido feita (não foi necessária ação extra nesta tarefa).
 
 ## CI
 
@@ -182,3 +188,6 @@ ADR-004 em `docs/Arquitetura.md` para os custos e riscos envolvidos.
 - 2026-12-26 — Fase 3: nova migração `db/migrations/002-perfis.sql` (tabela
   `perfis`); documentado o passo manual pendente do usuário (aplicar a
   migração e promover `phenriquemachado26@gmail.com` a admin em produção).
+- 2026-12-26 — Primeiro login real em produção: migração aplicada e admin
+  confirmados; registrado o alerta sobre nunca copiar `.env.local` inteiro
+  para o painel de produção (`AUTH_URL`/`MYSQL_*` são placeholders locais).

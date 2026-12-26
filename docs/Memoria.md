@@ -217,6 +217,63 @@ forma mais simples foi tornar o próprio `Header` um Client Component que usa
 `usePathname()` do `next/navigation` e retorna `null` quando `pathname ===
 "/"`, em vez de mover a lógica para o layout ou duplicar o layout por rota.
 
+## Incidente de produção — primeiro login real da Fase 3 (2026-12-26)
+
+Depois de publicar a Fase 3, o primeiro teste de login real em produção
+(`metric-deeppink-squid-10.hostingersite.com`) passou por uma sequência de
+falhas em cascata, todas de configuração de ambiente (nenhuma no código):
+
+1. **`AUTH_URL` em produção ainda era `http://localhost:3000`** — o usuário
+   havia cadastrado no painel da Hostinger "todas as variáveis que estão no
+   `.env.local`", incluindo esse valor, que só faz sentido em desenvolvimento.
+   Sintoma: clicar em "Entrar com Google" redirecionava para o próprio
+   `localhost:3000` do navegador do usuário (que só parecia "funcionar"
+   porque ele tinha `npm run dev` rodando localmente, por coincidência).
+   Corrigido trocando `AUTH_URL` para o domínio real no painel.
+2. **Depois do fix acima, `error=Configuration` persistiu**, agora na URL
+   certa. Troubleshooting só avançou de verdade depois de pedir ao usuário
+   os logs reais do Node.js no hPanel (NextAuth esconde o motivo detalhado
+   do usuário final por padrão) — ali apareceram, em sequência, três erros
+   distintos de MySQL, cada um revelando uma variável de ambiente errada:
+   - `Acesso negado para o usuário 'root'@'::1'` → `MYSQL_USER`/`MYSQL_HOST`
+     também tinham sido copiados do `.env.local` com valores de
+     placeholder/dev (`root`/`localhost`), não os reais da Hostinger.
+   - Depois de corrigidos: `Acesso negado... ao banco de dados
+     'circuloapp_test'` → `MYSQL_DATABASE` também era um placeholder local;
+     o banco real tem o mesmo nome do usuário (`u353819224_CirculoApp`).
+   - **Lição principal**: o `.env.local` deste projeto tem valores de
+     placeholder para `MYSQL_*` desde a Fase 2 (propositalmente, já que o
+     host da Hostinger é loopback-only e inacessível do PC de
+     desenvolvimento — ver "Infraestrutura real confirmada" abaixo). Copiar
+     esse arquivo inteiro para o painel de produção propaga esses
+     placeholders para produção, onde eles IMPORTAM de verdade. A partir de
+     agora, ao orientar configuração de variáveis de produção, deixar
+     explícito quais delas **não podem** vir do `.env.local` tal como estão.
+3. **Exposição acidental de credencial real em chat**: ao perguntar sobre a
+   migração do banco, o usuário colou a connection string completa do MySQL
+   de produção, com senha em texto puro, direto no chat. Tratada como
+   comprometida imediatamente (orientação de trocar a senha no hPanel,
+   sem repetir o valor em nenhuma resposta ou arquivo) — mesma regra já
+   documentada no início da Fase 2/3 sobre nunca reutilizar um segredo que
+   apareceu em texto puro na conversa.
+4. **Depois de tudo corrigido, o primeiro login real funcionou** (conta
+   `phenriquemachado26@gmail.com`, já com papel `admin` — a pendência de
+   rodar `scripts/provisionar-admin.mjs` nessa conta já estava resolvida de
+   alguma forma anterior, não precisou de ação extra). Mas revelou um
+   **bug de UX introduzido nesta mesma fase**: `Header` ficava oculto em
+   toda a rota `/`, não só para visitante anônimo — então, depois de
+   logado, a home não tinha mais nenhum link de navegação (nem cabeçalho,
+   nem a grade de links, removida antes a pedido do usuário), virando um
+   beco sem saída. Corrigido passando `temSessao` (calculado via `auth()`
+   em `layout.tsx`) para `Header`, que só se esconde em `/` quando NÃO há
+   sessão.
+
+**Lição de diagnóstico**: para bugs de autenticação/callback em produção,
+pedir o log real do Node.js (hPanel) resolve muito mais rápido do que tentar
+adivinhar a partir do código — o NextAuth some com o detalhe do erro de
+propósito na resposta ao navegador, mas registra a causa completa (inclusive
+erro bruto do driver MySQL) no log do servidor.
+
 ## Aprendizados do fluxo multiagente
 
 - Na revisão da Fase 1, o subagente Tester reportou `REJECTED` (lint, typecheck,
@@ -268,3 +325,9 @@ suficiente para a outra ferramenta retomar sem perder contexto.
 - 2026-12-26 — Fase 3: decisão sobre escopo do bypass de admin (confirmada
   via `AskUserQuestion`) e padrão técnico de ocultar `Header` só na rota `/`
   registrados.
+- 2026-12-26 — Incidente do primeiro login real em produção: cascata de 3
+  variáveis de ambiente erradas (`AUTH_URL`, depois `MYSQL_USER`/
+  `MYSQL_HOST`, depois `MYSQL_DATABASE`) por terem sido copiadas do
+  `.env.local` (que usa placeholders de propósito); exposição acidental de
+  senha do MySQL em chat (tratada como comprometida); bug de UX do `Header`
+  ficando oculto mesmo para usuário autenticado, corrigido.

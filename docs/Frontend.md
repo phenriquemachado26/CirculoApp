@@ -46,25 +46,36 @@ Baseadas no protótipo fornecido e inspiradas na identidade indigo/slate:
 ### 1. `Header` (components/Header.tsx)
 
 **Propósito:** Navbar sticky em topo das páginas internas (Mapa, Pessoas,
-Perfil, Configurações). **Não aparece na tela de login** (`/`) — a partir da
-Fase 3 é Client Component (`usePathname() === "/"` → `return null`), já que
-a tela de login (T-01) tem seu próprio layout de duas colunas e navegação
-própria.
+Perfil, Configurações). **Não aparece na tela de login sem sessão** (`/`) —
+Client Component (`usePathname()`), mas a decisão de ocultar depende também
+de ter sessão ou não (prop `temSessao`, calculada no `layout.tsx` via
+`auth()`): sem sessão, `/` é a tela de login (T-01) com seu próprio layout
+de duas colunas, sem cabeçalho; **com sessão, o cabeçalho reaparece mesmo em
+`/`** — senão o usuário autenticado fica sem nenhum link de navegação na
+home (bug real encontrado em produção logo após o primeiro login bem-sucedido
+da Fase 3, ver `docs/Memoria.md`).
 
 **Features:**
 - Logo com ícone MapPin
 - Links de navegação (Mapa, Pessoas, Perfil, Config)
 - Responsivo: esconde texto em mobile, mantém ícone
 - Contraste suficiente para acessibilidade (slate-900 em fundo branco)
-- Oculto na rota `/` (Fase 3)
+- Oculto apenas em `/` **sem sessão** (Fase 3)
 
-**Props:** Nenhuma.
+**Props:**
+```ts
+interface HeaderProps {
+  temSessao: boolean;
+}
+```
 
 **Uso:**
 ```tsx
 import Header from "@/components/Header";
-// No layout.tsx
-<Header />
+import { auth } from "@/auth";
+// No layout.tsx (Server Component)
+const session = await auth();
+<Header temSessao={!!session} />
 ```
 
 ### 2. `CardEmConstrucao` (components/CardEmConstrucao.tsx)
@@ -326,3 +337,7 @@ Testado com https://webaim.org/resources/contrastchecker/
   `PerfilForm` (seletor de avatar + formulário real de perfil); `Header`
   passa a se ocultar na rota `/`; tela inicial (T-01) redesenhada como login
   em duas colunas, usando apenas tokens de cor já existentes.
+- 2026-12-26 — Correção pós-primeiro-login real: `Header` ganhou a prop
+  `temSessao` (calculada em `layout.tsx` via `auth()`) — ocultar o
+  cabeçalho em `/` só deveria valer para visitante sem sessão; usuário
+  autenticado tinha ficado sem nenhum link de navegação na home.

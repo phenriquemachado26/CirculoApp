@@ -4,11 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MapPin } from "lucide-react";
 
-export default function Header() {
+interface HeaderProps {
+  temSessao: boolean;
+}
+
+export default function Header({ temSessao }: HeaderProps) {
   const pathname = usePathname();
 
-  // Tela de login (home) segue um layout próprio, sem cabeçalho.
-  if (pathname === "/") {
+  // Tela de login (home, sem sessão) segue um layout próprio, sem
+  // cabeçalho. Depois de autenticado, "/" só mostra o status da conta —
+  // o cabeçalho volta a aparecer para dar acesso à navegação.
+  if (pathname === "/" && !temSessao) {
     return null;
   }
 
