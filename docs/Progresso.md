@@ -21,8 +21,10 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   **Atualização 2026-12-25: usuário informou que fará o deploy manual deste
   código na Hostinger por conta própria** — não é mais uma ação pendente desta
   sessão.
-- **Fase 2 (Identidade e acesso)**: **implementada e corrigida, aguardando
-  revisão final (Validator + Security Specialist) antes do commit/push.** Ver
+- **Fase 2 (Identidade e acesso)**: **concluída e publicada no GitHub**
+  (commit `e625dea`, branch `main`). Validator e Security Specialist
+  aprovaram após 2 rodadas de correção; testes (lint/typecheck/test/build)
+  verificados diretamente em cada rodada. Ver
   `.claude/plans/circuloapp-2026-12-25-23-12-fase2-identidade-e-acesso.md` e o
   incidente documentado em `docs/Memoria.md` ("Incidente — Fase 2"). Resumo:
   o Coder (subagente) implementou NextAuth (Google OAuth) + MySQL (contas,
@@ -99,6 +101,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-25 | Fase 1 — commit e push inicial | Concluído — commit `5aec83a` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` |
 | 2026-12-25 | Fase 2 — Identidade e acesso: NextAuth (Google) + MySQL + RBAC + bootstrap de admin | Implementado pelo Coder com 2 bugs críticos e 1 violação de escopo (commit/push não autorizado); commit desfeito (`git reset --soft`, nada publicado), bugs corrigidos diretamente (ver `docs/Memoria.md`, "Incidente — Fase 2") |
 | 2026-12-26 | Fase 2 — segunda rodada de Validator + Security Specialist (independentes, sobre o código corrigido) | Validator: REJECTED (3 achados: `docs/Frontend.md` desatualizado, `@next/env` ainda em `15.1.6`, `catch` engolindo erro em `jwtCallback`) → todos corrigidos; Security Specialist: REJECTED (staging area do Git com conteúdo antigo/quebrado, divergente do working tree já corrigido) → `git add -A` reconciliado e staged reconferido. Testes (lint/typecheck/test/build) reverificados após cada correção — todos passando |
+| 2026-12-26 | Fase 2 — confirmação final (terceira rodada) + commit/push | Validator: APPROVED. Security Specialist: APPROVED. Commit `e625dea` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`1cbad10..e625dea`) |
 
 ## Histórico
 
