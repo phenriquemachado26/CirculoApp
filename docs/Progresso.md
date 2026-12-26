@@ -11,8 +11,13 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   nativa (React Native + Expo, background location real) confirmada e
   antecipada para as Fases 2/4/5. Protótipo HTML recebido e analisado. Domínio/
   subdomínio e plano Hostinger exato **ainda não confirmados**.
-- **Fase 1 (Fundação publicável)**: em andamento (ver
+- **Fase 1 (Fundação publicável)**: **concluída e publicada no GitHub**
+  (commit `5aec83a`, branch `main`, ver
   `.claude/plans/circuloapp-2026-12-25-22-50-fase1-fundacao-publicavel.md`).
+  Validator aprovou, Security Specialist aprovou após correção de
+  `.gitignore`, testes (lint/typecheck/test/build) confirmados passando.
+  **Deploy real na Hostinger ainda não foi feito** — só o código está no
+  GitHub; falta domínio/subdomínio e autorização específica de publicação.
 
 ## Backlog (próximos passos, nesta ordem)
 
@@ -56,7 +61,8 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-25 | Análise da documentação + estimativa de tokens do roadmap completo | Concluído (conversa, sem alteração de arquivo) |
 | 2026-12-25 | Confirmação de arquitetura nativa (React Native + Expo, background location real) | Concluído (decisão registrada em ADR-004) |
 | 2026-12-25 | Fase 1 — bootstrap de governança (`CLAUDE.md` local + `docs/`) | Concluído (este commit) |
-| 2026-12-25 | Fase 1 — scaffold do código (Next.js, páginas demonstrativas, CI, `server.js`, `mobile/`, `docs/Frontend.md`) | Implementado — pending review (Validator/Tester/Security Specialist) |
+| 2026-12-25 | Fase 1 — scaffold do código (Next.js, páginas demonstrativas, CI, `server.js`, `mobile/`, `docs/Frontend.md`) | Implementado e aprovado (Validator: APPROVED; Security Specialist: REJECTED→corrigido `.gitignore`→APPROVED; testes confirmados passando via execução direta: lint, typecheck, test 5/5, build 6 rotas) |
+| 2026-12-25 | Fase 1 — commit e push inicial | Concluído — commit `5aec83a` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` |
 
 ## Histórico
 

@@ -20,6 +20,21 @@ segredos, tokens, chaves ou dados pessoais aqui.
   dados sintéticos; serve só de referência visual. Regra textual da Fase 1 no
   prompt mestre: "sem dados reais, sem login fictício apresentado como real".
 
+## Aprendizados do fluxo multiagente
+
+- Na revisão da Fase 1, o subagente Tester reportou `REJECTED` (lint, typecheck,
+  teste e build todos falhando), mas ao rodar os mesmos 4 comandos
+  diretamente logo em seguida, todos passaram limpos. Causa provável:
+  execução concorrente com os outros subagentes de revisão sobre o mesmo
+  `node_modules`/cache, ou um erro transitório do próprio subagente. Lição:
+  um veredito `REJECTED` de teste automatizado não dispensa reproduzir o erro
+  você mesmo antes de "corrigir" algo que pode já estar funcionando — evita
+  retrabalho em cima de um relato de teste incorreto.
+- O Security Specialist encontrou um problema real: `.gitignore` só cobria
+  `.env.local`/`.env.*.local`/`.env.production.local`, não um padrão genérico
+  — variantes como `.env.production` (sem `.local`) vazariam para o Git.
+  Corrigido para `.env*` + `!.env.example`.
+
 ## Armadilhas de ambiente
 
 - O usuário trabalha no Windows (não macOS) — builds iOS do app nativo
