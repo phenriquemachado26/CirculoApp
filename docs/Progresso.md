@@ -165,8 +165,9 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   (`tests/unit/lista-contas-permissoes.test.tsx`), 53/53 no total.
   lint/typecheck/test/build reverificados.
 
-- **Fase 5 (Mapa) — web, 2026-12-26**: **implementada e testada, commit/push
-  ainda pendente neste registro.** Decisões de arquitetura (provedor de
+- **Fase 5 (Mapa) — web, 2026-12-26**: **concluída e publicada no GitHub**
+  (commit `333f124`, branch `main` — dispara deploy real na Hostinger,
+  ADR-010). Decisões de arquitetura (provedor de
   mapa, mecanismo de atualização, escopo, comportamento ao pausar)
   confirmadas via `AskUserQuestion` antes de implementar — ver ADR-016 em
   `docs/Arquitetura.md`. Escopo: nova migração
@@ -287,7 +288,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Correção: `db/migrations/003-vinculos.sql` rejeitada pelo editor SQL do phpMyAdmin (5 erros nas linhas de `CHECK` sem nome) | Corrigido nomeando as três constraints `CHECK` com `CONSTRAINT chk_... CHECK (...)` |
 | 2026-12-26 | Correções pós-deploy: botões de vínculo "sem efeito" (faltava `revalidatePath`), `/configuracoes` escondendo contas já liberadas (RN-PERM-008), Sidebar sem filtro por permissão (nova RN-PERM-009), logout voltando para a página atual em vez da Home, Google sem seletor de conta | Implementado diretamente por mim a partir de 5 bugs reportados um a um pelo usuário testando em produção com duas contas Google; lint/typecheck/test (48/48)/build reverificados; documentação sincronizada nos 11 documentos de governança. Commit `ac4d156` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`9d98ee1..ac4d156`) — dispara deploy real na Hostinger (ADR-010) |
 | 2026-12-26 | Configurações: busca por email + accordion (RN-PERM-010); alterar papel usuario/admin pela interface foi recusado pelo usuário via `AskUserQuestion` (mantém RN-AUTH-007) | Novo `components/configuracoes/ListaContasPermissoes.tsx`; 5 testes novos, 53/53 no total; lint/typecheck/test/build reverificados; documentação sincronizada. Commit `74b12f0` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`753da9c..74b12f0`) — dispara deploy real na Hostinger (ADR-010) |
-| 2026-12-26 | Fase 5 — Mapa (só web): schema de localização, Server Actions com autorização por objeto, tela real com Leaflet/OpenStreetMap e polling | Decisões de arquitetura confirmadas via `AskUserQuestion` antes de implementar (ADR-016). Implementado diretamente por mim: `db/migrations/004-localizacao.sql`, `lib/actions/localizacao.ts`, `app/mapa/page.tsx` reescrita, `components/mapa/` (CompartilharLocalizacao, MapaVinculosClient/MapaVinculos). 8 testes novos, 61/61 no total. lint/typecheck/test/build reverificados (build confirma mitigação de SSR do Leaflet). Teste visual real (login Google + GPS) não possível localmente |
+| 2026-12-26 | Fase 5 — Mapa (só web): schema de localização, Server Actions com autorização por objeto, tela real com Leaflet/OpenStreetMap e polling | Decisões de arquitetura confirmadas via `AskUserQuestion` antes de implementar (ADR-016). Implementado diretamente por mim: `db/migrations/004-localizacao.sql`, `lib/actions/localizacao.ts`, `app/mapa/page.tsx` reescrita, `components/mapa/` (CompartilharLocalizacao, MapaVinculosClient/MapaVinculos). 8 testes novos, 61/61 no total. lint/typecheck/test/build reverificados (build confirma mitigação de SSR do Leaflet). Teste visual real (login Google + GPS) não possível localmente. Commit `333f124` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`992921c..333f124`) — dispara deploy real na Hostinger (ADR-010) |
 
 ## Histórico
 
