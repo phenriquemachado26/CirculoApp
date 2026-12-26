@@ -92,6 +92,21 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   `components/Sidebar.tsx`, `app/layout.tsx` (busca `listarPermissoes` da
   conta), `tests/unit/sidebar.test.tsx`.
 
+- **RN-PERM-010** `confirmada` (2026-12-26, pedido explícito do usuário) — A
+  tela de Configurações ganha um campo de busca por email e passa a exibir
+  o grid de permissões de cada conta só quando a própria conta está
+  expandida (clique no email expande; expandir uma recolhe automaticamente
+  a que estava aberta) — melhoria de usabilidade para quando o número de
+  contas crescer, sem mudar nenhuma regra de autorização (RN-PERM-002/008
+  inalteradas: o filtro é só visual, no cliente, sobre dados já
+  autorizados a chegar ali). **Pedido relacionado, não implementado**:
+  alterar o papel (usuario ↔ admin) de uma conta diretamente pela
+  interface — o usuário, ao ser perguntado, optou por manter RN-AUTH-007
+  como está (promoção só via `scripts/provisionar-admin.mjs`); registrado
+  aqui para não ser reproposto sem necessidade. Rastreabilidade:
+  `components/configuracoes/ListaContasPermissoes.tsx`,
+  `tests/unit/lista-contas-permissoes.test.tsx`.
+
 ## Vínculos e consentimento (RN-VINCULO)
 
 - **RN-VINCULO-001** `confirmada` — Vínculos são direcionais: B aceitar
@@ -366,3 +381,8 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   garantia explicitamente; `tests/unit/vinculos.test.ts` ganhou teste de
   regressão comparando mensagem e contagem de chamadas entre os três
   cenários (sem conta, com conta sem vínculo, com conta e vínculo ativo).
+- 2026-12-26 — RN-PERM-010 adicionada: busca por email + accordion (uma
+  conta expandida por vez) na tela de Configurações. Pedido relacionado de
+  alterar papel (usuario/admin) pela interface foi recusado pelo usuário ao
+  ser perguntado — RN-AUTH-007 permanece inalterada (promoção só via
+  script manual).

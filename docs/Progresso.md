@@ -148,6 +148,22 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   `next/cache` adicionados onde `revalidatePath` é exercitado). Documentação
   sincronizada nos 11 documentos de governança.
 
+- **Melhorias em Configurações: busca + accordion (2026-12-26)**:
+  **implementada e testada, commit/push ainda pendente neste registro.**
+  Pedido do usuário continha duas partes: (1) permitir alterar o papel
+  (usuario ↔ admin) de uma conta pela própria interface — **recusado pelo
+  usuário** ao ser perguntado (`AskUserQuestion`), já que isso contradizia a
+  regra `confirmada` RN-AUTH-007 ("promoção só via script manual"); mantido
+  como está, sem mudança; (2) campo de busca por email + accordion (cada
+  conta só mostra o grid de permissões quando expandida, clicando no
+  email; expandir uma recolhe a anterior) — implementado como novo
+  `components/configuracoes/ListaContasPermissoes.tsx` (Client Component),
+  com `app/configuracoes/page.tsx` pré-renderizando o conteúdo de cada
+  conta no servidor e passando como `children`/prop para o componente
+  cliente alternar visibilidade. Nova regra RN-PERM-010. 5 testes novos
+  (`tests/unit/lista-contas-permissoes.test.tsx`), 53/53 no total.
+  lint/typecheck/test/build reverificados.
+
 ## Backlog (próximos passos, nesta ordem)
 
 1. Fase 1 — Fundação publicável: scaffold Next.js/Tailwind/shadcn/ui, home
@@ -238,6 +254,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Fase 4 — commit e push final | lint/typecheck/test (43/43)/build reverificados por mim uma última vez antes do push. Commit `8fc809d` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`c669d90..8fc809d`) — dispara deploy real na Hostinger (ADR-010). Migração `003-vinculos.sql` ainda precisa ser aplicada manualmente via phpMyAdmin |
 | 2026-12-26 | Correção: `db/migrations/003-vinculos.sql` rejeitada pelo editor SQL do phpMyAdmin (5 erros nas linhas de `CHECK` sem nome) | Corrigido nomeando as três constraints `CHECK` com `CONSTRAINT chk_... CHECK (...)` |
 | 2026-12-26 | Correções pós-deploy: botões de vínculo "sem efeito" (faltava `revalidatePath`), `/configuracoes` escondendo contas já liberadas (RN-PERM-008), Sidebar sem filtro por permissão (nova RN-PERM-009), logout voltando para a página atual em vez da Home, Google sem seletor de conta | Implementado diretamente por mim a partir de 5 bugs reportados um a um pelo usuário testando em produção com duas contas Google; lint/typecheck/test (48/48)/build reverificados; documentação sincronizada nos 11 documentos de governança. Commit `ac4d156` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`9d98ee1..ac4d156`) — dispara deploy real na Hostinger (ADR-010) |
+| 2026-12-26 | Configurações: busca por email + accordion (RN-PERM-010); alterar papel usuario/admin pela interface foi recusado pelo usuário via `AskUserQuestion` (mantém RN-AUTH-007) | Novo `components/configuracoes/ListaContasPermissoes.tsx`; 5 testes novos, 53/53 no total; lint/typecheck/test/build reverificados; documentação sincronizada; commit/push pendente |
 
 ## Histórico
 
@@ -279,3 +296,6 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   vínculos/permissões; `/configuracoes` passa a listar todas as contas;
   Sidebar passa a filtrar por permissão; logout e seletor de conta Google
   corrigidos; documentação sincronizada nos 11 documentos de governança.
+- 2026-12-26 — RN-PERM-010: busca por email + accordion em Configurações
+  (`ListaContasPermissoes`); pedido de alterar papel pela interface recusado
+  pelo usuário ao ser perguntado, RN-AUTH-007 inalterada.

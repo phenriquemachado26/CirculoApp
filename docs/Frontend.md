@@ -248,6 +248,49 @@ permissão ainda desabilitada exibe um selo amarelo "Aguardando liberação" ao
 lado do e-mail, mas a conta continua visível e gerenciável mesmo depois de
 totalmente liberada.
 
+### 4b. `ListaContasPermissoes` (components/configuracoes/ListaContasPermissoes.tsx)
+
+**Propósito:** Busca por email + accordion (RN-PERM-010, 2026-12-26) para a
+lista de contas de `ConfiguracoesPage` — pedido do usuário pensando em
+quando o número de contas crescer.
+
+**Features:**
+- Client Component (`useState` para o texto de busca e o id expandido).
+  `ConfiguracoesPage` continua Server Component: monta `conta.permissoes`
+  em `PermissaoToggle` (Server Component com Server Action inline) por
+  conta e passa o resultado já renderizado como `conteudo` (`ReactNode`)
+  de cada item — o filtro/accordion no cliente só alterna visibilidade,
+  nunca precisa reimportar nada de servidor.
+- Campo de busca filtra a lista por email (case-insensitive, substring),
+  com ícone `Search` (lucide-react) e mensagem própria ("Nenhuma conta
+  encontrada para...") quando a busca não encontra nada — distinta da
+  mensagem "Nenhuma conta cadastrada ainda." de `ConfiguracoesPage`
+  (quando não há conta nenhuma no sistema).
+- Cada conta é uma linha colapsada por padrão; clicar no cabeçalho (email +
+  selo + metadados) expande/recolhe o grid de permissões daquela conta;
+  expandir uma recolhe automaticamente a que estava aberta (um único
+  `expandidoId`, não um `Set`). Ícone `ChevronRight`/`ChevronDown` indica o
+  estado; `aria-expanded` no botão do cabeçalho.
+- Puramente de UX/navegação — não muda nenhuma checagem de autorização
+  (RN-PERM-002/008): os dados já chegam autorizados do servidor, o filtro
+  roda só sobre o que já foi carregado.
+
+**Props:**
+```ts
+{
+  itens: Array<{
+    id: number;
+    email: string;
+    criadoEm: string;
+    pendente: boolean;
+    conteudo: ReactNode; // grid de PermissaoToggle já renderizado
+  }>;
+}
+```
+
+**Uso:** Só dentro de `app/configuracoes/page.tsx`, substituindo o `.map()`
+direto que existia antes sobre `contas`.
+
 ### 5. `RequerLogin` (components/RequerLogin.tsx)
 
 **Propósito:** Prompt de login (RN-AUTH-008) — exibido no lugar de qualquer
@@ -527,3 +570,6 @@ Testado com https://webaim.org/resources/contrastchecker/
   `app/layout.tsx`; `PermissaoToggle`/`ConfiguracoesPage` corrigidos para
   listar **todas** as contas (`listarTodasContas`, RN-PERM-008) em vez de só
   as pendentes, com selo "Aguardando liberação" por conta.
+- 2026-12-26 — RN-PERM-010: novo `ListaContasPermissoes` (busca por email +
+  accordion, uma conta expandida por vez) em `app/configuracoes/page.tsx`,
+  a pedido do usuário pensando em telas com muitas contas.

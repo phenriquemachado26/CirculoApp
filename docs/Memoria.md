@@ -534,7 +534,28 @@ sem precisar de investigação:**
   conta Google usada no navegador, sem oferecer o seletor de conta,
   atrapalhando testar com duas contas.
 
-## Continuidade entre ferramentas (Claude Code ↔ Codex)
+## Pedido recusado após parar e perguntar: promoção de admin pela interface (2026-12-26)
+
+O usuário pediu, junto com uma melhoria de busca/accordion em Configurações,
+que fosse possível alterar o papel de uma conta (usuario ↔ admin) direto
+pela interface. Antes de implementar, parei para checar `docs/RegrasNegocio.md`
+e encontrei RN-AUTH-007 (`confirmada`): "Promoção só acontece pelo script
+manual `scripts/provisionar-admin.mjs`... nunca pelo fluxo de login" — o
+pedido contradizia essa regra diretamente (mandato explícito de
+`~/.claude/CLAUDE.md`: parar e perguntar quando um pedido contradiz regra
+confirmada, nunca implementar silenciosamente). Perguntei via
+`AskUserQuestion` com três decisões empacotadas (confirmar a mudança de
+regra; o que fazer com as permissões ao rebaixar um admin; travar o
+rebaixamento do último admin). **O usuário recusou a primeira pergunta** —
+optou por manter RN-AUTH-007 como está, só o script promove. Resultado:
+essa parte do pedido foi corretamente abandonada sem nenhuma linha de
+código escrita, e só a segunda parte (busca + accordion, sem impacto de
+autorização) foi implementada. **Lição reforçada**: o protocolo de "parar e
+perguntar antes de contradizer regra confirmada" não é burocracia — aqui
+evitou implementar (e precisar reverter) uma mudança de superfície de
+ataque de autorização que o usuário, no fim, não queria.
+
+## Correções pós-deploy a partir de testes reais em produção (2026-12-26)
 
 O usuário alterna entre este ambiente e outra ferramenta ("Codex") para
 desenvolver o mesmo projeto. Antes de considerar uma tarefa concluída em
@@ -582,3 +603,7 @@ suficiente para a outra ferramenta retomar sem perder contexto.
   Server Action chamada de `<form action>`; `/configuracoes` escondia contas
   já liberadas (bug real, RN-PERM-008); Sidebar passa a filtrar por
   permissão (RN-PERM-009); logout e seletor de conta Google corrigidos.
+- 2026-12-26 — Pedido de promover/rebaixar admin pela interface recusado
+  pelo usuário depois de eu parar e perguntar (contradizia RN-AUTH-007
+  confirmada); só a parte de busca + accordion em Configurações
+  (RN-PERM-010) foi implementada.

@@ -2,6 +2,9 @@ import { auth } from "@/auth";
 import { listarTodasContas, atualizarPermissao } from "@/lib/actions/permissoes";
 import { Funcionalidade } from "@/lib/auth/permissoes";
 import RequerLogin from "@/components/RequerLogin";
+import ListaContasPermissoes, {
+  type ItemContaPermissoes,
+} from "@/components/configuracoes/ListaContasPermissoes";
 import { AlertCircle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +49,30 @@ export default async function ConfiguracoesPage() {
     console.error("Erro ao listar contas:", err);
   }
 
+  // RN-PERM-010: com muitas contas, a lista fica com busca por email e
+  // accordion (uma conta expandida por vez) em vez de tudo exibido sempre —
+  // o grid de permissões de cada conta é pré-renderizado no servidor e só
+  // alternado visível/oculto pelo Client Component.
+  const itens: ItemContaPermissoes[] = contas.map((conta: any) => ({
+    id: conta.id,
+    email: conta.email,
+    criadoEm: conta.criado_em,
+    pendente: conta.permissoes?.some((p: any) => !p.habilitada) ?? false,
+    conteudo: (
+      <div className="grid gap-3 sm:grid-cols-3">
+        {conta.permissoes &&
+          conta.permissoes.map((perm: any) => (
+            <PermissaoToggle
+              key={perm.id}
+              contaId={conta.id}
+              funcionalidade={perm.funcionalidade}
+              habilitada={perm.habilitada}
+            />
+          ))}
+      </div>
+    ),
+  }));
+
   return (
     <div className="px-4 py-6 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto w-full">
@@ -65,44 +92,7 @@ export default async function ConfiguracoesPage() {
               Nenhuma conta cadastrada ainda.
             </p>
           ) : (
-            <div className="space-y-6">
-              {contas.map((conta: any) => {
-                const pendente = conta.permissoes?.some(
-                  (p: any) => !p.habilitada
-                );
-                return (
-                <div
-                  key={conta.id}
-                  className="border-t border-border pt-6 first:border-t-0 first:pt-0"
-                >
-                  <div className="mb-4 flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold text-lg">{conta.email}</h3>
-                    {pendente && (
-                      <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-800 dark:bg-yellow-950 dark:text-yellow-200">
-                        Aguardando liberação
-                      </span>
-                    )}
-                    <p className="text-sm text-muted-foreground">
-                      ID: {conta.id} • Criado em:{" "}
-                      {new Date(conta.criado_em).toLocaleDateString("pt-BR")}
-                    </p>
-                  </div>
-
-                  {/* Permissões desta conta, organizadas em grid */}
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    {conta.permissoes && conta.permissoes.map((perm: any) => (
-                      <PermissaoToggle
-                        key={perm.id}
-                        contaId={conta.id}
-                        funcionalidade={perm.funcionalidade}
-                        habilitada={perm.habilitada}
-                      />
-                    ))}
-                  </div>
-                </div>
-                );
-              })}
-            </div>
+            <ListaContasPermissoes itens={itens} />
           )}
         </div>
 

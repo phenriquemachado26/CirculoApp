@@ -15,7 +15,8 @@ CirculoApp/
 │   ├── perfil/                # RequerLogin → aviso → PerfilForm real (T-04)
 │   └── configuracoes/         # RequerLogin → restrito (não-admin) → painel (T-05)
 ├── components/                # RequerLogin, PerfilForm, Header (identidade+logout), Sidebar (menu lateral), etc.
-│   └── pessoas/ConviteForm.tsx # formulário de convite por email (Client Component, Fase 4)
+│   ├── pessoas/ConviteForm.tsx # formulário de convite por email (Client Component, Fase 4)
+│   └── configuracoes/ListaContasPermissoes.tsx # busca + accordion de contas (Client Component, RN-PERM-010)
 ├── lib/perfil/avatares.ts     # catálogo fixo de 15 avatares familiares (AV01-AV15)
 ├── lib/actions/auth.ts        # Server Action de logout (sairAction), para o Header client
 ├── lib/actions/dashboard.ts   # obterResumoConta — dados reais para a Visão Geral
@@ -136,3 +137,7 @@ Sidebar mostra contagem de convites pendentes ao lado de "Pessoas"
   permissão da conta (RN-PERM-009); `/configuracoes` passa a listar todas as
   contas, não só as pendentes (RN-PERM-008); `sairAction` passa a redirecionar
   sempre para `/` (antes voltava para a página onde "Sair" foi clicado).
+- 2026-12-26 — `/configuracoes` ganha busca por email + accordion
+  (`ListaContasPermissoes`, RN-PERM-010), pensando em telas com muitas
+  contas. Alterar papel (usuario/admin) pela interface foi pedido junto,
+  mas recusado pelo usuário ao ser perguntado — RN-AUTH-007 inalterada.
