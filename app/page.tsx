@@ -1,72 +1,91 @@
-import Link from "next/link";
 import { MapPin, LogOut } from "lucide-react";
 import { auth, signOut, signIn } from "@/auth";
 
 export default async function Home() {
   const session = await auth();
+
   return (
-    <div className="flex flex-col min-h-screen">
-      {/* Hero Section */}
-      <section className="flex-1 flex flex-col items-center justify-center px-4 py-16 sm:py-24">
-        <div className="text-center max-w-2xl mx-auto space-y-8">
-          {/* Logo e Título */}
-          <div className="space-y-4">
-            <div className="flex justify-center">
-              <div className="rounded-lg bg-accent/10 p-4">
-                <MapPin className="h-12 w-12 text-accent" />
+    <div className="min-h-screen grid lg:grid-cols-2">
+      {/* Painel de marca */}
+      <section className="flex flex-col justify-between gap-12 bg-muted px-8 py-12 text-foreground sm:px-12 sm:py-16">
+        <div className="flex items-center gap-3">
+          <div className="rounded-lg bg-accent p-2">
+            <MapPin className="h-6 w-6 text-accent-foreground" />
+          </div>
+          <span className="text-xl font-bold">CírculoApp</span>
+        </div>
+
+        <div className="space-y-6">
+          <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+            Compartilhe com quem você confia
+          </p>
+          <h1 className="text-4xl font-bold leading-tight sm:text-5xl">
+            Perto de quem <span className="text-accent">importa</span>, com
+            consentimento.
+          </h1>
+          <p className="max-w-md text-base leading-relaxed text-foreground/70 sm:text-lg">
+            Vínculos voluntários e diretos entre pessoas de confiança. Você
+            decide quem vê sua localização, e por quanto tempo.
+          </p>
+        </div>
+
+        <div className="space-y-1 text-xs text-foreground/50">
+          <p>
+            Não é um serviço de emergência. Compartilhamento 100% voluntário
+            e consensual.
+          </p>
+          <p>© 2024–2025 CírculoApp. Privacidade e segurança são prioridades.</p>
+        </div>
+      </section>
+
+      {/* Painel de autenticação */}
+      <section className="flex flex-col items-center justify-center bg-background px-4 py-16 sm:py-24">
+        <div className="w-full max-w-sm space-y-8">
+          {session && session.user ? (
+            <>
+              <div>
+                <h2 className="text-2xl font-bold">Bem-vindo(a) de volta!</h2>
+                <p className="mt-1 text-muted-foreground">
+                  Você está conectado ao seu Círculo.
+                </p>
               </div>
-            </div>
-            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight">
-              CírculoApp
-            </h1>
-            <p className="text-xl sm:text-2xl text-accent font-semibold">
-              Conectando pessoas, aproximando famílias
-            </p>
-          </div>
 
-          {/* Descrição */}
-          <div className="space-y-4 text-muted-foreground">
-            <p className="text-base sm:text-lg leading-relaxed">
-              CírculoApp é uma aplicação de compartilhamento voluntário de
-              localização entre pessoas de confiança, com consentimento mútuo.
-            </p>
-            <p className="text-base sm:text-lg leading-relaxed font-semibold text-foreground">
-              Não é um serviço de emergência. É uma forma segura e privada de
-              manter seus entes queridos próximos.
-            </p>
-          </div>
+              <div className="rounded-lg border border-accent/30 bg-accent/10 p-4">
+                <p className="mb-2 text-sm text-muted-foreground">
+                  Conectado como:
+                </p>
+                <p className="font-semibold text-foreground">
+                  {session.user.email}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Papel: <span className="font-medium">{session.user.papel}</span>
+                </p>
+              </div>
 
-          {/* Autenticação */}
-          <div className="pt-4">
-            {session && session.user ? (
-              <div className="space-y-4">
-                <div className="p-4 rounded-lg bg-accent/10 border border-accent/30">
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Conectado como:
-                  </p>
-                  <p className="font-semibold text-foreground">
-                    {session.user.email}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Papel: <span className="font-medium">{session.user.papel}</span>
-                  </p>
-                </div>
-                <form
-                  action={async () => {
-                    "use server";
-                    await signOut();
-                  }}
+              <form
+                action={async () => {
+                  "use server";
+                  await signOut();
+                }}
+              >
+                <button
+                  type="submit"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-destructive/80 px-6 py-3 font-semibold text-white transition-colors hover:bg-destructive"
                 >
-                  <button
-                    type="submit"
-                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-destructive/80 hover:bg-destructive text-white px-8 py-3 font-semibold transition-colors"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    Sair
-                  </button>
-                </form>
+                  <LogOut className="h-4 w-4" />
+                  Sair
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <div>
+                <h2 className="text-2xl font-bold">Bem-vindo(a)!</h2>
+                <p className="mt-1 text-muted-foreground">
+                  Entre para acessar seu Círculo.
+                </p>
               </div>
-            ) : (
+
               <form
                 action={async () => {
                   "use server";
@@ -75,56 +94,15 @@ export default async function Home() {
               >
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center rounded-lg bg-accent text-white px-8 py-3 font-semibold hover:bg-accent/90 transition-colors"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 py-3 font-semibold text-white transition-colors hover:bg-accent/90"
                 >
                   Entrar com Google
                 </button>
               </form>
-            )}
-          </div>
-
-          {/* Links Demonstrativos */}
-          <div className="pt-8 border-t border-border">
-            <p className="text-sm text-muted-foreground mb-6">
-              Navegue pela demonstração (nenhuma funcionalidade real nesta
-              fase):
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Link
-                href="/mapa"
-                className="inline-flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted px-6 py-3 font-medium transition-colors"
-              >
-                Ver Mapa
-              </Link>
-              <Link
-                href="/pessoas"
-                className="inline-flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted px-6 py-3 font-medium transition-colors"
-              >
-                Pessoas Vinculadas
-              </Link>
-              <Link
-                href="/perfil"
-                className="inline-flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted px-6 py-3 font-medium transition-colors"
-              >
-                Meu Perfil
-              </Link>
-              <Link
-                href="/configuracoes"
-                className="inline-flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted px-6 py-3 font-medium transition-colors"
-              >
-                Configurações
-              </Link>
-            </div>
-          </div>
+            </>
+          )}
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="border-t border-border py-8 px-4 text-center text-sm text-muted-foreground">
-        <p>
-          © 2024–2025 CírculoApp. Privacidade e segurança são prioridades.
-        </p>
-      </footer>
     </div>
   );
 }

@@ -30,6 +30,31 @@ cliente) e verificam autorização por objeto a cada chamada (RN-PERM-002).
 - Revogação tem efeito imediato na próxima checagem de permissão (não há
   cache a invalidar, porque nunca existiu cache — ver ADR-007).
 
+### `obterPerfil()` — `lib/actions/perfil.ts`
+
+- Acesso: qualquer conta autenticada.
+- Retorna: o perfil (`nome_exibicao`, `apelido`, `avatar_slug`) da **própria**
+  conta (`session.user.contaId`), ou `null` se ainda não existe linha.
+  Nunca aceita um `contaId` de outra conta — não há parâmetro para isso
+  (RN-PERFIL-005).
+- Erro: lança `"Não autenticado"` se chamado sem sessão.
+
+### `atualizarPerfil({ nomeExibicao?, apelido?, avatarSlug? })` — `lib/actions/perfil.ts`
+
+- Acesso: qualquer conta autenticada; sempre grava na própria conta
+  (`session.user.contaId`, nunca de input do cliente — RN-PERFIL-005).
+- Validação: `nomeExibicao` ≤ 100 caracteres, `apelido` ≤ 50 caracteres,
+  `avatarSlug` restrito ao enum `AV01`-`AV10` (`lib/perfil/avatares.ts`).
+  Todos os campos são opcionais; salvar vazio é aceito (RN-PERFIL-001).
+- Retorno: `{ sucesso: true }` ou `{ sucesso: false, erros?: {...},
+  erroGeral?: string }` — nunca expõe erro de SQL/driver ao cliente (detalhe
+  completo só em `console.error` no servidor).
+- Efeito: `INSERT ... ON DUPLICATE KEY UPDATE` idempotente em `perfis`,
+  chaveado por `conta_id`.
+- Sem registro em `auditoria` — a auditoria do projeto cobre mudança de
+  papel/permissão, não edição de perfil (ver `lib/actions/permissoes.ts`
+  para o que de fato é auditado).
+
 ## Autorização por objeto
 
 Nenhum endpoint genérico enumera contas ou vínculos para quem não é admin.
@@ -47,3 +72,5 @@ sensível nesse log).
 
 - 2026-12-25 — Criação do documento na Fase 2 (gatilho: primeira rota/Server
   Action reais do projeto).
+- 2026-12-26 — Fase 3: novas Server Actions `obterPerfil`/`atualizarPerfil`
+  (`lib/actions/perfil.ts`).

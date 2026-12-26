@@ -6,27 +6,28 @@ pendente — ver `docs/Progresso.md`).
 ```text
 CirculoApp/
 ├── app/                      # Next.js App Router
-│   ├── layout.tsx            # layout raiz, identidade visual
-│   ├── page.tsx              # Home pública (T-01)
+│   ├── layout.tsx            # layout raiz, identidade visual, <Header/>
+│   ├── page.tsx              # Tela de login, duas colunas (T-01)
 │   ├── not-found.tsx         # Erro 404 amigável (T-01)
-│   ├── mapa/                 # shell demonstrativo (T-02)
-│   ├── pessoas/               # shell demonstrativo (T-03)
-│   ├── perfil/                # shell demonstrativo (T-04)
-│   └── configuracoes/         # shell demonstrativo, só admin (T-05)
-├── components/                # componentes de UI compartilhados
+│   ├── mapa/                 # RequerLogin → aviso → shell (T-02)
+│   ├── pessoas/               # RequerLogin → aviso → shell (T-03)
+│   ├── perfil/                # RequerLogin → aviso → PerfilForm real (T-04)
+│   └── configuracoes/         # RequerLogin → restrito (não-admin) → painel (T-05)
+├── components/                # RequerLogin, PerfilForm, Header, etc.
+├── lib/perfil/avatares.ts     # catálogo fixo de 10 avatares (AV01-AV10)
 ├── mobile/                    # scaffold Expo (vazio nesta fase — ADR-002)
 ├── docs/                      # governança documental (este diretório)
 └── .claude/plans/             # planos de execução por tarefa
 ```
 
-## Fluxo de navegação (Fase 1 — ainda vale para visitante não autenticado)
+## Fluxo de navegação (visitante sem sessão, a partir da Fase 3)
 
 ```text
-Visitante → Home (T-01) → clica em item de menu demonstrativo
-                              ├── Mapa (T-02, shell)
-                              ├── Pessoas vinculadas (T-03, shell)
-                              ├── Meu perfil (T-04, shell)
-                              └── Configurações (T-05, shell, só se admin)
+Visitante → Home (T-01, tela de login) → clica em link de menu (Header)
+                              ├── Mapa (T-02) → RequerLogin (RN-AUTH-008)
+                              ├── Pessoas vinculadas (T-03) → RequerLogin
+                              ├── Meu perfil (T-04) → RequerLogin
+                              └── Configurações (T-05) → RequerLogin
 Visitante → rota inexistente → 404 (T-01) → volta para Home
 ```
 
@@ -40,8 +41,9 @@ Visitante → Home → "Entrar com Google" → NextAuth (Google OAuth)
          └── conta existe → autentica, papel/permissões preservados
 
 Usuário autenticado → /mapa | /pessoas | /perfil
-   ├── permissão correspondente habilitada → acesso (ainda shell, dado real
-   │   entra nas Fases 3-5)
+   ├── permissão correspondente habilitada (ou papel=admin, RN-PERM-006,
+   │   só a própria conta) → acesso — Mapa/Pessoas ainda shell (dado real
+   │   entra nas Fases 4/5); Perfil já é funcional (PerfilForm, Fase 3)
    └── permissão desligada → aviso "aguardando liberação" (RN-PERM-005)
 
 Usuário autenticado (papel=admin) → /configuracoes
@@ -52,10 +54,13 @@ Admin inicial: NUNCA criado pelo login. Só por
 `scripts/provisionar-admin.mjs`, rodado manualmente (ADR-008).
 ```
 
-Nenhuma rota lê localização, vínculo ou dado de terceiros nesta fase — isso
-começa nas Fases 4/5.
+Nenhuma rota lê localização ou vínculo de terceiros nesta fase — isso começa
+nas Fases 4/5. Perfil (dados da própria conta) já é real desde a Fase 3.
 
 ## Histórico
 
 - 2026-12-25 — Criação do documento na Fase 1.
 - 2026-12-25 — Fase 2: fluxo de login e permissões.
+- 2026-12-26 — Fase 3: login exigido antes de conteúdo (`RequerLogin`) nas
+  quatro telas protegidas; Meu Perfil passa a ser funcional; tela inicial
+  redesenhada como tela de login em duas colunas.

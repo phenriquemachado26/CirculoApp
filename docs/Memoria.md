@@ -188,6 +188,35 @@ passaram a existir após o build; `npm start` + `curl` confirmaram
 Hostinger ainda é o build antigo — o usuário precisa gerar um novo build e
 subir de novo para o CSS aparecer em produção.
 
+## Fase 3 — escopo do bypass de permissão do admin esclarecido antes de implementar
+
+O usuário pediu "somente administradores acessam tudo" de forma ambígua: isso
+poderia significar (a) o admin não precisa que outro admin libere as próprias
+permissões, ou (b) o admin pode ver dados de qualquer conta (vínculos,
+localização, perfil de terceiros) sem o consentimento normal. A opção (b)
+violaria diretamente RN-VINCULO-001/002 e RN-PRIV-002, regras centrais e não
+negociáveis do projeto (ver `CLAUDE.md`). Em vez de assumir, usei
+`AskUserQuestion` — o usuário confirmou a opção (a). **Lição**: quando um
+pedido do usuário admite uma leitura que quebraria uma regra de negócio
+`confirmada` e não-negociável, parar e perguntar explicitamente qual leitura
+vale, em vez de inferir — mesmo que pareça óbvio pelo contexto. Implementado
+como RN-PERM-006 em `docs/RegrasNegocio.md`.
+
+## Fase 3 — tela de login redesenhada por feedback iterativo em tempo real
+
+O usuário acompanhou a implementação ao vivo (servidor `npm run dev` já
+rodando) e foi pedindo ajustes incrementais à tela inicial em mensagens
+curtas enviadas no meio da minha execução (remover um texto, seguir o layout
+de uma referência visual colada no chat, remover um bloco de botões, ocultar
+o cabeçalho só nessa rota, trocar o tom de uma cor). Cada pedido foi tratado
+como uma edição pontual, com lint/typecheck/test (e build quando relevante)
+rerodados logo depois — nenhuma mudança acumulada sem reverificação.
+**Padrão técnico não óbvio**: o `Header` é renderizado no `layout.tsx` raiz
+(Server Component) para todas as rotas; para escondê-lo só na rota `/`, a
+forma mais simples foi tornar o próprio `Header` um Client Component que usa
+`usePathname()` do `next/navigation` e retorna `null` quando `pathname ===
+"/"`, em vez de mover a lógica para o layout ou duplicar o layout por rota.
+
 ## Aprendizados do fluxo multiagente
 
 - Na revisão da Fase 1, o subagente Tester reportou `REJECTED` (lint, typecheck,
@@ -236,3 +265,6 @@ suficiente para a outra ferramenta retomar sem perder contexto.
 ## Histórico
 
 - 2026-12-25 — Criação do documento na Fase 1.
+- 2026-12-26 — Fase 3: decisão sobre escopo do bypass de admin (confirmada
+  via `AskUserQuestion`) e padrão técnico de ocultar `Header` só na rota `/`
+  registrados.

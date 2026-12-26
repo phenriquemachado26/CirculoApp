@@ -11,6 +11,23 @@
   "Meu Amigo José" por instrução do usuário; não há confirmação textual do
   nome exato do plano — reconfirmar antes do primeiro deploy real.
 
+## Ambientes
+
+**Confirmado pelo usuário em 2026-12-26: não há ambiente de desenvolvimento/
+teste/homologação separado** — só o ambiente real (produção), mesmo padrão
+do projeto irmão "Meu Amigo José". `npm run dev` local roda a aplicação, mas
+sem acesso ao banco MySQL real (host `127.0.0.1` da Hostinger é
+loopback-only, inacessível do PC de desenvolvimento) — testes que dependem
+do banco mockam `lib/db.ts`.
+
+**A Hostinger tem integração Git configurada**: todo `git push` para `main`
+dispara automaticamente `npm install` + `npm run build` + deploy real em
+`metric-deeppink-squid-10.hostingersite.com` (confirmado por log de build
+real repassado pelo usuário em 2026-12-26). **`git push` para `main` é o
+deploy em produção** — não existe mais um gate de "só GitHub" separado do
+deploy. Ver ADR-010 em `docs/Arquitetura.md` e a seção "Publicação" em
+`CLAUDE.md` para o checklist de verificação reforçado antes de cada push.
+
 ## Build e entrypoint
 
 - `next build --webpack` gera saída `output: "standalone"` em `.next/standalone`.
@@ -54,12 +71,29 @@ em `.env.local` (nunca versionado).
   login funcionar de verdade. Não há ferramenta de migração automática ainda
   (avaliar se vale a pena introduzir uma a partir da Fase 4, quando o número
   de migrações crescer).
+- Migração da Fase 3: `db/migrations/002-perfis.sql` — cria a tabela
+  `perfis` (uma linha por conta, `conta_id` como PK/FK para `contas.id`,
+  campos opcionais `nome_exibicao`/`apelido`/`avatar_slug`). **Pendência do
+  usuário**: aplicar esta migração contra o MySQL de produção da Hostinger —
+  não executável por mim, que não tenho acesso ao host `127.0.0.1`
+  (loopback-only, ver seção "Ambientes"). Rodar o `.sql` via phpMyAdmin do
+  hPanel ou terminal/SSH, se disponível, antes do primeiro uso real do
+  formulário de perfil em produção.
 
 ## Provisionamento do administrador inicial
 
 `node scripts/provisionar-admin.mjs --email=<email>` — rodado manualmente,
 nunca pelo fluxo de login. Requer acesso às variáveis `MYSQL_*` do ambiente
 alvo (local ou produção). Ver `docs/Auth.md` para o procedimento completo.
+
+**Pendência da Fase 3**: promover `phenriquemachado26@gmail.com` a admin em
+produção. Pré-requisito: essa conta precisa ter feito login pelo menos uma
+vez no site publicado (o script só promove conta que já existe — RN-AUTH-007).
+Como não tenho acesso ao MySQL de produção (host loopback-only), este passo
+é do usuário: rodar `node scripts/provisionar-admin.mjs
+--email=phenriquemachado26@gmail.com` com as variáveis `MYSQL_*` de produção
+no ambiente (ex.: via terminal/SSH da Hostinger, se disponível) depois desse
+primeiro login.
 
 ## CI
 
@@ -143,3 +177,8 @@ ADR-004 em `docs/Arquitetura.md` para os custos e riscos envolvidos.
 - 2026-12-26 — Causa raiz real do CSS não compilado encontrada e corrigida:
   `postcss.config.mjs` ausente + tokens de cor sem `@theme` em
   `app/globals.css`.
+- 2026-12-26 — Confirmado: sem ambiente de teste separado; `git push` para
+  `main` é o deploy real (integração Git da Hostinger).
+- 2026-12-26 — Fase 3: nova migração `db/migrations/002-perfis.sql` (tabela
+  `perfis`); documentado o passo manual pendente do usuário (aplicar a
+  migração e promover `phenriquemachado26@gmail.com` a admin em produção).

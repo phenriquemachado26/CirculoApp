@@ -45,15 +45,20 @@ Baseadas no protótipo fornecido e inspiradas na identidade indigo/slate:
 
 ### 1. `Header` (components/Header.tsx)
 
-**Propósito:** Navbar sticky em topo de todas as páginas.
+**Propósito:** Navbar sticky em topo das páginas internas (Mapa, Pessoas,
+Perfil, Configurações). **Não aparece na tela de login** (`/`) — a partir da
+Fase 3 é Client Component (`usePathname() === "/"` → `return null`), já que
+a tela de login (T-01) tem seu próprio layout de duas colunas e navegação
+própria.
 
 **Features:**
 - Logo com ícone MapPin
-- Links de navegação demonstrativa (Mapa, Pessoas, Perfil, Config)
+- Links de navegação (Mapa, Pessoas, Perfil, Config)
 - Responsivo: esconde texto em mobile, mantém ícone
 - Contraste suficiente para acessibilidade (slate-900 em fundo branco)
+- Oculto na rota `/` (Fase 3)
 
-**Props:** Nenhuma. Renderiza estaticamente.
+**Props:** Nenhuma.
 
 **Uso:**
 ```tsx
@@ -149,6 +154,73 @@ individual de uma permissão (perfil/vínculos/mapa) de uma conta pendente.
 **Uso:** Apenas interno a `app/configuracoes/page.tsx`, dentro do mapeamento
 de `contasPendentes` retornado por `listarContasPendentes()`.
 
+### 5. `RequerLogin` (components/RequerLogin.tsx)
+
+**Propósito:** Prompt de login (RN-AUTH-008) — exibido no lugar de qualquer
+conteúdo quando um visitante sem sessão acessa Mapa, Pessoas vinculadas, Meu
+Perfil ou Configurações. Substitui o shell demonstrativo que essas telas
+mostravam para visitante anônimo na Fase 1 (RN-PERM-004, revogada).
+
+**Features:**
+- Server Component, mesmo padrão visual de `AvisoAguardandoLiberacao`
+  (cartão centralizado, ícone, texto, ação)
+- Form inline com Server Action (`"use server"`) chamando `signIn("google")`
+  — mesmo padrão já usado em `app/page.tsx`
+
+**Props:**
+```ts
+interface RequerLoginProps {
+  funcionalidade: string; // ex: "Mapa", "Pessoas Vinculadas", "Meu perfil"
+}
+```
+
+**Uso:**
+```tsx
+import RequerLogin from "@/components/RequerLogin";
+
+<RequerLogin funcionalidade="Mapa" />
+```
+
+### 6. `PerfilForm` (components/PerfilForm.tsx)
+
+**Propósito:** Formulário real de edição de perfil (Fase 3, PBI 04) —
+nome de exibição, apelido e avatar, todos opcionais (RN-PERFIL-001 a 005).
+
+**Features:**
+- Client Component (`"use client"`), `useTransition` para chamar a Server
+  Action `atualizarPerfil` sem bloquear a UI
+- Campos de texto controlados com `aria-invalid`/`aria-describedby` ligados
+  a mensagens de erro por campo
+- Email da conta Google exibido em cartão somente leitura, explicitamente
+  identificado como não editável (RN-PERFIL-002)
+- Seletor de avatar: `role="radiogroup"` com um `role="radio"` por opção
+  (10 avatares fixos, `lib/perfil/avatares.ts`, ícones `lucide-react`),
+  alternável (clicar no já selecionado desmarca)
+- Mensagem de sucesso (ícone `CheckCircle2`) e erro geral (`erroGeral`)
+  distintos dos erros por campo
+
+**Props:**
+```ts
+interface PerfilFormProps {
+  valoresIniciais: {
+    nomeExibicao: string | null;
+    apelido: string | null;
+    avatarSlug: string | null;
+  };
+  email: string;
+}
+```
+
+**Uso:**
+```tsx
+import PerfilForm from "@/components/PerfilForm";
+
+<PerfilForm
+  email={session.user.email}
+  valoresIniciais={{ nomeExibicao: perfil?.nome_exibicao ?? null, apelido: perfil?.apelido ?? null, avatarSlug: perfil?.avatar_slug ?? null }}
+/>
+```
+
 ## Layouts e padrões
 
 ### Página com seção centralizada
@@ -172,7 +244,8 @@ Vantagens:
 
 ### Página com shell demonstrativo
 
-Padrão usado em Mapa, Pessoas, Perfil, Configurações:
+Padrão usado em Mapa e Pessoas, **só depois de autenticado e com permissão**
+(sem sessão, a rota mostra `RequerLogin`, não este shell — RN-AUTH-008):
 
 ```tsx
 <main className="flex flex-col min-h-screen">
@@ -184,6 +257,21 @@ Padrão usado em Mapa, Pessoas, Perfil, Configurações:
   </section>
 </main>
 ```
+
+### Tela de login em duas colunas (home, Fase 3)
+
+Padrão usado só em `app/page.tsx` (T-01), a pedido explícito do usuário —
+layout de marca (`grid lg:grid-cols-2`, empilha em mobile), usando somente
+os tokens de cor já definidos em `app/globals.css` (nenhuma cor nova):
+
+```tsx
+<div className="min-h-screen grid lg:grid-cols-2">
+  <section className="bg-muted text-foreground ...">{/* painel de marca */}</section>
+  <section className="bg-background ...">{/* cartão de login/autenticação */}</section>
+</div>
+```
+
+O `Header` não é renderizado nesta rota (ver componente `Header` acima).
 
 ## Acessibilidade
 
@@ -219,12 +307,11 @@ Testado com https://webaim.org/resources/contrastchecker/
   (automaticamente adicionado pelo Next.js)
 - Testado em iPhone 12/14 e Pixel 6/8
 
-## Próximos componentes (Fase 2+)
+## Próximos componentes (Fase 4+)
 
 - `Button` (shadcn/ui) com variants (primary, secondary, destructive)
 - `Input` (shadcn/ui) com validation
 - `Dialog` (shadcn/ui) para modais
-- `Avatar` (custom) com suporte a 10 avatares pré-definidos (Fase 3)
 - `Badge` (shadcn/ui) para status de vínculos
 - `NotificationToast` (custom ou shadcn/ui Sonner) para mensagens
 
@@ -235,3 +322,7 @@ Testado com https://webaim.org/resources/contrastchecker/
 - 2026-12-25 — Fase 2: documentados `AvisoAguardandoLiberacao` (aviso de
   permissão pendente, RN-PERM-005) e `PermissaoToggle` (painel admin de
   permissões em `app/configuracoes/page.tsx`).
+- 2026-12-26 — Fase 3: novos componentes `RequerLogin` (RN-AUTH-008) e
+  `PerfilForm` (seletor de avatar + formulário real de perfil); `Header`
+  passa a se ocultar na rota `/`; tela inicial (T-01) redesenhada como login
+  em duas colunas, usando apenas tokens de cor já existentes.

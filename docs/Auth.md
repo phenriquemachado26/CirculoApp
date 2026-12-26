@@ -31,11 +31,23 @@
 | Papel | Acesso |
 | --- | --- |
 | `usuario` | Perfil, Pessoas vinculadas e Mapa — cada um individualmente habilitável por um administrador. Sem acesso a Configurações. |
-| `admin` | Configurações (gestão de permissões de outras contas). Sem acesso automático à localização ou aos vínculos de ninguém — isso continua exigindo consentimento, igual a qualquer outra conta. |
+| `admin` | Configurações (gestão de permissões de outras contas) + as três permissões (perfil/vínculos/mapa) liberadas automaticamente **só na própria conta** (RN-PERM-006, Fase 3). Sem acesso automático à localização ou aos vínculos de qualquer outra conta — isso continua exigindo consentimento, igual a qualquer outra conta. |
 
-Conta sem uma permissão específica vê, na rota correspondente, um aviso de
-"aguardando liberação" (RN-PERM-005) — nunca um erro genérico, nunca dado
-real.
+Conta sem uma permissão específica (e sem ser admin na própria conta) vê, na
+rota correspondente, um aviso de "aguardando liberação" (RN-PERM-005) —
+nunca um erro genérico, nunca dado real. Visitante sem sessão nenhuma vê um
+prompt de login (`RequerLogin`, RN-AUTH-008), antes mesmo de chegar a essa
+checagem.
+
+### Bypass de permissão do admin (RN-PERM-006, Fase 3)
+
+`verificarPermissao(contaId, funcionalidade, papel)` recebe o papel da
+sessão como terceiro parâmetro opcional; quando `papel === "admin"`, retorna
+`true` imediatamente, sem consultar `permissoes` no banco. Isso é só uma
+conveniência de onboarding para o próprio admin (não precisa que outro admin
+habilite suas permissões) — **não** afeta a leitura de dados de outras
+contas, que continua passando por vínculo e consentimento normais
+(RN-VINCULO-001/002, RN-PRIV-002, inalteradas).
 
 ## Administrador inicial
 
@@ -51,6 +63,12 @@ real.
 4. O script recusa rodar se a conta não existir ainda (não cria conta nova) e
    recusa promover mais de uma vez a mesma conta sem confirmação explícita no
    próprio comando.
+
+**Pendência da Fase 3**: `phenriquemachado26@gmail.com` é o primeiro admin
+definido pelo usuário. Depois que essa conta logar ao menos uma vez no site
+publicado, o usuário roda (com acesso direto ao banco de produção, que eu
+não tenho — host `127.0.0.1` da Hostinger é loopback-only):
+`node scripts/provisionar-admin.mjs --email=phenriquemachado26@gmail.com`.
 
 ## Auditoria
 
@@ -164,3 +182,6 @@ aplicação. Sem isso, o login para de funcionar em produção.
 - 2026-12-25 — Criação do documento na Fase 2.
 - 2026-12-26 — `trustHost: true` adicionado (bug de produção); passo a passo
   de configuração do Google Cloud Console documentado.
+- 2026-12-26 — Fase 3: RN-PERM-006 (bypass de permissão do admin, só na
+  própria conta) documentada; pendência de provisionar
+  `phenriquemachado26@gmail.com` como primeiro admin em produção registrada.

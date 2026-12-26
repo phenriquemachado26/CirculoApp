@@ -110,6 +110,49 @@ só carrega `@tailwindcss/postcss` se esse arquivo existir — confirmado lendo
 tokens de cor/raio usados pelos componentes. Detalhes completos em
 `docs/Memoria.md`.
 
+### ADR-010 — Sem ambiente de teste/homologação; `git push` para `main` É o deploy real
+
+Confirmado pelo usuário em 2026-12-26 (mesmo padrão já usado em "Meu Amigo
+José"): não haverá ambiente de staging/homologação separado — só o ambiente
+real (produção), em `metric-deeppink-squid-10.hostingersite.com` (domínio
+temporário). A Hostinger tem integração Git configurada: todo `push` para
+`main` dispara automaticamente `npm install` + `npm run build` + deploy
+(confirmado por log de build real). A partir de agora, commit/push para o
+GitHub **é** publicar em produção — não são mais dois gates distintos (ver
+`CLAUDE.md`, seção "Publicação").
+
+**Implicação de risco**: sem staging, não há rede de segurança entre um bug
+e o site quebrado para o usuário final. Mitigação: verificação local mais
+rigorosa antes de cada push (lint/typecheck/test/build rodados diretamente,
+mais inspeção do resultado renderizado quando a mudança afeta UI/CSS/fluxo
+de autenticação — não só os comandos passando, ver o incidente de Tailwind
+em `docs/Memoria.md`). Desenvolvimento local continua possível (`npm run
+dev`), mas sem banco MySQL real acessível (host `127.0.0.1` da Hostinger é
+loopback-only) — testes locais que dependem do banco continuam mockando
+`lib/db.ts`.
+
+### ADR-011 — Fase 3: login exigido antes de conteúdo; admin com bypass só na própria conta
+
+Decisão do usuário (2026-12-26): a partir da Fase 3, Mapa/Pessoas/Perfil/
+Configurações nunca mostram conteúdo (nem shell demonstrativo) para visitante
+sem sessão — mostram um prompt de login (`components/RequerLogin.tsx`,
+RN-AUTH-008), revogando RN-PERM-004. Além disso, o papel Administrador tem as
+três permissões individuais liberadas automaticamente **para a própria
+conta** (RN-PERM-006), sem depender de outro admin — decisão tomada via
+`AskUserQuestion` para evitar a interpretação mais ampla ("admin vê dados de
+qualquer conta"), explicitamente descartada: RN-VINCULO-001/002 e
+RN-PRIV-002 permanecem intactas. Implementado em `lib/auth/permissoes.ts`
+(`verificarPermissao` recebe `papel` opcional; retorna `true` sem consulta ao
+banco quando `papel === "admin"`).
+
+A tela inicial (`app/page.tsx`, T-01) foi redesenhada nesta fase para um
+layout de login em duas colunas (painel de marca + cartão de autenticação),
+a pedido do usuário, usando exclusivamente os tokens de cor já definidos em
+`app/globals.css` (`accent`, `background`, `foreground`, `muted`, `border`,
+`destructive`) — nenhuma cor nova foi introduzida. O cabeçalho (`Header`)
+passou a se ocultar nessa rota (`usePathname() === "/"`), já que a tela de
+login tem navegação própria.
+
 ## Camadas
 
 - **Apresentação**: `app/` (Next.js App Router), componentes em `components/`.
@@ -130,3 +173,8 @@ tokens de cor/raio usados pelos componentes. Detalhes completos em
   16.5.3 por segurança, build sempre `--webpack`, `proxy.ts`).
 - 2026-12-26 — ADR-009 corrigida: causa raiz real do CSS não compilado era
   `postcss.config.mjs` ausente + tokens de cor sem `@theme`, não o Turbopack.
+- 2026-12-26 — ADR-010: sem ambiente de teste, `git push` para `main` é o
+  deploy real na Hostinger (integração Git automática).
+- 2026-12-26 — Fase 3: ADR-011 (login exigido antes de conteúdo via
+  `RequerLogin`; admin com bypass de permissão só na própria conta; tela
+  inicial redesenhada em duas colunas com os tokens de cor já existentes).

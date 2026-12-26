@@ -56,6 +56,21 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   (bump para `16.5.3`), e renomeação `middleware.ts` → `proxy.ts` (convenção
   do Next 16). Testes (lint/typecheck/test/build) reverificados por mim após
   cada correção — todos passando.
+- **Fase 3 (Perfil e personalização)**: implementada diretamente por mim
+  (sem delegar a Coder), dado o histórico de problemas do subagente nas
+  fases anteriores e o risco elevado de cada push desde ADR-010. Escopo:
+  migração `db/migrations/002-perfis.sql`; `lib/perfil/avatares.ts` (10
+  avatares fixos); `verificarPermissao` com bypass para admin na própria
+  conta (RN-PERM-006); Server Actions `obterPerfil`/`atualizarPerfil`
+  (`lib/actions/perfil.ts`); componentes `RequerLogin` e `PerfilForm`; as
+  quatro telas protegidas (Mapa/Pessoas/Perfil/Configurações) passaram a
+  exigir login antes de qualquer conteúdo (RN-AUTH-008, revoga RN-PERM-004).
+  Além do escopo original do plano, o usuário pediu, em mensagens
+  intercaladas durante a implementação, um redesenho da tela inicial
+  (`app/page.tsx`, T-01) como tela de login em duas colunas — feito usando
+  só os tokens de cor já existentes em `app/globals.css`, com `Header`
+  oculto nessa rota. Documentação completa sincronizada (ver tabela no
+  resumo da tarefa).
 
 ## Backlog (próximos passos, nesta ordem)
 
@@ -65,8 +80,8 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 2. Fase 2 — Identidade e acesso: NextAuth.js (Google), conta idempotente,
    painel de permissões, auditoria; + OAuth mobile e biometria local no app
    nativo.
-3. Fase 3 — Perfil e personalização: campos opcionais, 10 avatares,
-   acessibilidade.
+3. ~~Fase 3 — Perfil e personalização: campos opcionais, 10 avatares,
+   acessibilidade.~~ **Concluída (2026-12-26)**.
 4. Fase 4 — Vínculos: convites, consentimento direcional, notificações,
    bloqueio, revogação, testes A/B/C; + telas nativas de convite/pessoas.
 5. Fase 5 — Mapa: schema de localização, API com autorização por objeto,
@@ -83,6 +98,13 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 - Confirmar o plano Hostinger exato (nome do plano, recursos).
 - Criar conta Apple Developer Program e Google Play Developer antes da
   submissão às lojas (Fase 6) — ver `docs/Arquitetura.md`, ADR-004.
+- **Fase 3**: aplicar `db/migrations/002-perfis.sql` contra o MySQL de
+  produção da Hostinger (não executável por mim — host loopback-only) antes
+  do primeiro uso real do formulário de perfil em produção.
+- **Fase 3**: promover `phenriquemachado26@gmail.com` a admin em produção
+  (`node scripts/provisionar-admin.mjs --email=phenriquemachado26@gmail.com`)
+  depois que essa conta logar pelo menos uma vez no site publicado — mesmo
+  motivo acima, passo manual do usuário. Ver `docs/Auth.md`.
 
 ## Pendências técnicas (baixa prioridade, não bloqueiam a Fase 2)
 
@@ -117,6 +139,8 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Bug de produção: página publicada sem CSS/JS (`output: "standalone"` sem copiar `public`/`.next/static`) | Corrigido: `scripts/preparar-deploy.mjs` criado + `build` atualizado; validado localmente (build, `.next/standalone/public` e `.next/standalone/.next/static` existem, `npm start` + `curl` confirmam CSS em 200); lint/typecheck/test reverificados. Usuário ainda precisa gerar novo build e republicar na Hostinger |
 | 2026-12-26 | Bug de produção persistiu após o fix acima — causa raiz real: `postcss.config.mjs` ausente (Tailwind nunca processado) + tokens de cor sem `@theme` em `app/globals.css` | Corrigido: `postcss.config.mjs` criado; `@theme inline` adicionado com os tokens de cor/raio usados pelos componentes. Verificado inspecionando o CONTEÚDO do CSS compilado (não só status HTTP): zero diretivas `@apply`/`@tailwind` cruas, classes reais presentes (`.flex`, `.border-border`, `.text-foreground`); confirmado também via `npm start` + `curl`. lint/typecheck/test reverificados |
 | 2026-12-26 | Orientação de configuração do Google Cloud Console (OAuth) + correção de `trustHost` ausente | `auth.config.ts` ganhou `trustHost: true` (sem ele, login falharia em produção na Hostinger com `UntrustedHost` — mesmo ajuste de "Meu Amigo José"); passo a passo completo documentado em `docs/Auth.md`. lint/typecheck/test reverificados |
+| 2026-12-26 | Fase 3 — Perfil e personalização (login exigido nas 4 telas, formulário real de perfil com 10 avatares, bypass de permissão do admin, redesenho da tela de login) | Implementado diretamente por mim; lint/typecheck/test/build reverificados a cada mudança relevante |
+| 2026-12-26 | Fase 3 — Validator e Security Specialist independentes (subagentes Sonnet) | Security Specialist: APPROVED de primeira. Validator: REJECTED (sem testes cobrindo RN-PERM-006 e RN-PERFIL-001/004/005) → corrigido: `tests/unit/perfil.test.ts` criado (10 casos: bypass de admin, guarda de autenticação, campos vazios, limites de tamanho, avatar inválido, contaId sempre da sessão, erro genérico sem vazar detalhe); rastreabilidade arquivo+teste adicionada em `docs/RegrasNegocio.md`. lint/typecheck/test (17/17) reverificados |
 
 ## Histórico
 
@@ -130,3 +154,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 - 2026-12-26 — `trustHost: true` adicionado a `auth.config.ts` (login
   falharia em produção sem isso); guia de configuração do Google Cloud
   Console documentado em `docs/Auth.md`.
+- 2026-12-26 — Fase 3 implementada (login exigido nas 4 telas via
+  `RequerLogin`, bypass de permissão do admin na própria conta, formulário
+  real de perfil com 10 avatares, tela de login redesenhada em duas
+  colunas); documentação sincronizada nos 11 documentos de governança.

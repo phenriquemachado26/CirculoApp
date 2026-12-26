@@ -31,10 +31,18 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   operação, nunca só na interface.
 - **RN-PERM-003** `confirmada` — Revogar uma permissão interrompe imediatamente
   operações e assinaturas relacionadas.
-- **RN-PERM-004** `confirmada` — Usuário sem permissões navega apenas por telas
-  demonstrativas: sem dados pessoais, sem chamadas protegidas, sem ações
-  funcionais. **Esta é a regra central da Fase 1**: todas as telas de
-  Mapa/Pessoas/Perfil/Configurações nascem como shells demonstrativos.
+- **RN-PERM-004** `revogada` (2026-12-26) — Usuário sem permissões navegava por
+  telas demonstrativas mesmo sem sessão. Revogada na Fase 3: substituída por
+  RN-AUTH-008 (login é exigido antes de qualquer conteúdo de
+  Mapa/Pessoas/Perfil/Configurações, não apenas antes de ações funcionais).
+- **RN-PERM-006** `confirmada` (Fase 3) — O papel Administrador tem as três
+  permissões individuais (perfil, vínculos, mapa) liberadas automaticamente
+  para a **própria conta**, sem depender de outro admin habilitá-las. Isso não
+  concede visibilidade sobre dados de outras contas: vínculos, localização e
+  perfil de terceiros continuam exigindo vínculo e consentimento normais
+  (RN-VINCULO-001/002, RN-PRIV-002, inalteradas). Rastreabilidade:
+  `lib/auth/permissoes.ts` (`verificarPermissao`) + `tests/unit/perfil.test.ts`
+  ("Permissões — bypass do admin").
 
 ## Vínculos e consentimento (RN-VINCULO)
 
@@ -77,14 +85,23 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   sinalizada como indisponível nesta fase (login real só na Fase 2). Rota
   inexistente mostra erro amigável com retorno à home. Não simular autenticação
   real.
-- **T-02 — Mapa (shell, Fase 1)** `confirmada` — Tela demonstrativa, sem mapa
-  real, sem dados de localização, sem chamadas protegidas.
-- **T-03 — Pessoas vinculadas (shell, Fase 1)** `confirmada` — Tela demonstrativa,
-  sem lista real de vínculos, sem formulário funcional de convite.
-- **T-04 — Meu perfil (shell, Fase 1)** `confirmada` — Tela demonstrativa, sem
-  formulário funcional de edição.
-- **T-05 — Configurações (shell, Fase 1, só visível a administrador)**
-  `confirmada` — Tela demonstrativa, sem painel funcional de permissões.
+- **T-02 — Mapa (shell, Fase 1→3)** `confirmada` — Sem sessão: `RequerLogin`
+  (RN-AUTH-008). Com sessão e sem permissão: aviso de aguardando liberação
+  (RN-PERM-005). Com permissão: shell ainda demonstrativo — mapa real e dados
+  de localização entram na Fase 5.
+- **T-03 — Pessoas vinculadas (shell, Fase 1→3)** `confirmada` — Sem sessão:
+  `RequerLogin`. Com sessão e sem permissão: aviso de aguardando liberação.
+  Com permissão: shell ainda demonstrativo — lista real de vínculos e convite
+  funcional entram nas Fases 2–4 de vínculos (ainda não implementadas).
+- **T-04 — Meu perfil (Fase 3, funcional)** `confirmada` — Sem sessão:
+  `RequerLogin`. Com sessão e sem permissão: aviso de aguardando liberação.
+  Com permissão: formulário real (`PerfilForm`) — nome de exibição, apelido e
+  avatar (RN-PERFIL-001 a 005), email da conta exibido como somente leitura.
+- **T-05 — Configurações (Fase 2, só visível a administrador)** `confirmada`
+  — Sem sessão: `RequerLogin` (RN-AUTH-008). Com sessão e papel ≠ admin:
+  mensagem de acesso restrito. Admin: painel funcional de permissões
+  (habilitar/desabilitar por conta e funcionalidade), já implementado desde a
+  Fase 2.
 
 ## Entidades (E-NOME)
 
@@ -96,9 +113,14 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   enum[perfil,vinculos,mapa], habilitada, responsavel_id, atualizado_em)`.
 - **E-AUDITORIA** `confirmada` (Fase 2) — `auditoria(id, ator_id, acao,
   alvo_id, data, resultado)` — nunca grava token ou coordenada.
-- **E-PERFIL**, `E-CONVITE`, `E-CONSENTIMENTO_DIRECIONAL`, `E-PERSONALIZACAO`,
+- **E-PERFIL** `confirmada` (Fase 3) — `perfis(conta_id PK/FK→contas.id,
+  nome_exibicao NULL, apelido NULL, avatar_slug NULL enum AV01-AV10,
+  atualizado_em)`. Uma linha por conta, criada sob demanda (`INSERT ... ON
+  DUPLICATE KEY UPDATE`). Ver `db/migrations/002-perfis.sql` e
+  `lib/perfil/avatares.ts`.
+- `E-CONVITE`, `E-CONSENTIMENTO_DIRECIONAL`, `E-PERSONALIZACAO`,
   `E-LOCALIZACAO_ATUAL`, `E-NOTIFICACAO`, `E-CREDENCIAL_WEBAUTHN` — ainda
-  `a definir`, schema entra nas Fases 3 a 6.
+  `a definir`, schema entra nas Fases 4 a 6.
 
 ## Autenticação e permissões — detalhamento da Fase 2 (RN-AUTH / RN-PERM)
 
@@ -116,6 +138,37 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   rota correspondente, um aviso claro de "aguardando liberação" (não um erro,
   não uma tela em branco), preservando a navegação para as demais seções já
   liberadas e para sair da conta.
+- **RN-AUTH-008** `confirmada` (Fase 3, substitui RN-PERM-004) — Visitante sem
+  sessão que acessa Mapa, Pessoas vinculadas, Meu Perfil ou Configurações vê
+  um prompt de login (`RequerLogin`), nunca o conteúdo da tela (nem shell
+  demonstrativo, nem dado real). Cada funcionalidade continua, além disso,
+  exigindo a permissão individual correspondente (RN-PERM-001) depois do
+  login — exceto para o admin na própria conta (RN-PERM-006).
+
+## Perfil e personalização (RN-PERFIL)
+
+- **RN-PERFIL-001** `confirmada` (Fase 3, fonte: PBI 04 do prompt mestre) —
+  Campos de perfil (nome de exibição, apelido, avatar) são todos opcionais;
+  salvar o formulário inteiramente vazio é um caso válido e aceito.
+  Rastreabilidade: `lib/actions/perfil.ts` (`atualizarPerfil`) +
+  `tests/unit/perfil.test.ts` ("deve aceitar todos os campos vazios").
+- **RN-PERFIL-002** `confirmada` (Fase 3) — O email da conta Google é a
+  identificação da conta, exibido como somente leitura; nunca é um campo
+  editável pelo formulário de perfil. Rastreabilidade: `components/PerfilForm.tsx`.
+- **RN-PERFIL-003** `confirmada` (Fase 3) — O formulário de perfil não coleta
+  endereço, documento, data de nascimento ou telefone nesta fase (só entrariam
+  com necessidade específica e aprovação própria, não implícitas nesta regra).
+  Rastreabilidade: `lib/actions/perfil.ts`, `db/migrations/002-perfis.sql`
+  (nenhum desses campos existe no schema).
+- **RN-PERFIL-004** `confirmada` (Fase 3) — Avatar é escolhido entre um
+  catálogo fixo de 10 opções (AV01–AV10); qualquer outro valor é rejeitado na
+  validação do servidor. Rastreabilidade: `lib/actions/perfil.ts` +
+  `tests/unit/perfil.test.ts` ("deve rejeitar avatarSlug fora do catálogo").
+- **RN-PERFIL-005** `confirmada` (Fase 3) — `atualizarPerfil` sempre usa o
+  `contaId` da sessão do servidor, nunca um valor vindo do cliente — editar o
+  perfil de outra conta via chamada direta à Server Action é impossível por
+  construção (RN-PERM-002). Rastreabilidade: `lib/actions/perfil.ts` +
+  `tests/unit/perfil.test.ts` ("deve usar sempre o contaId da sessão").
 
 ## Histórico
 
@@ -123,3 +176,12 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   extraídas do prompt mestre fornecido pelo usuário.
 - 2026-12-25 — Fase 2: E-CONTA/E-PERMISSAO/E-AUDITORIA confirmadas com schema
   real; RN-AUTH-006/007 e RN-PERM-005 adicionadas.
+- 2026-12-26 — Fase 3: RN-PERM-004 revogada (login agora é exigido antes de
+  qualquer conteúdo, não só antes de ações); RN-AUTH-008 e RN-PERM-006
+  adicionadas; domínio RN-PERFIL (001–005) criado a partir do PBI 04 do
+  prompt mestre; E-PERFIL confirmada com schema real; T-02 a T-05
+  atualizadas para refletir `RequerLogin` e o formulário real de perfil.
+- 2026-12-26 — Fase 3 (correção pós-revisão): Validator rejeitou a primeira
+  entrega por falta de testes cobrindo RN-PERM-006 e RN-PERFIL-001/004/005;
+  `tests/unit/perfil.test.ts` criado (10 casos) e rastreabilidade
+  arquivo+teste adicionada a cada regra afetada.

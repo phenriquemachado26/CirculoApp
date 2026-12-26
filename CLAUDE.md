@@ -43,8 +43,11 @@ decisões tomadas e porquê, e armadilhas conhecidas do ambiente.
   em Sonnet — conforme a tabela `Modelo por papel` de `~/.claude/CLAUDE.md`.
 - Uma tarefa só está concluída após aprovação do Validator, Tester e Security
   Specialist, com a tabela de sincronização de documentação preenchida.
-- Nenhuma publicação (commit remoto, push, deploy Hostinger) sem autorização
-  explícita e específica — ver seção "Publicação" abaixo.
+- Commit/push para `main` são autopermanentemente autorizados ao fim de toda
+  tarefa aprovada (ver seção "Publicação") — e desde 2026-12-26, push para
+  `main` **é** o deploy real na Hostinger (integração Git automática, sem
+  ambiente de teste/homologação separado). Por isso, verificar com mais rigor
+  antes de cada push — ver checklist na seção "Publicação".
 
 ## Stack confirmada
 
@@ -134,13 +137,29 @@ Documentos condicionais — estado atual:
   fluxo multiagente (Validator + Tester + Security Specialist), commitar e
   fazer push para o remote acima **sem precisar perguntar de novo a cada vez**
   — a autorização de manter o Git atualizado já é permanente para este
-  repositório. Isso cobre apenas commit/push de código para o GitHub; **não**
-  inclui deploy na Hostinger, que continua exigindo autorização própria por
-  publicação (domínio/subdomínio confirmado, plano de hospedagem confirmado,
-  resumo do diff, plano de rollback).
-- Antes de cada push: rodar `git status` para revisar o que está sendo
-  incluído e conferir que nenhum segredo (`.env`, credenciais) está sendo
-  commitado.
+  repositório.
+- **Mudança confirmada pelo usuário em 2026-12-26: NÃO há ambiente de teste/
+  homologação separado — só o ambiente real (produção).** A Hostinger tem
+  integração Git configurada no painel: todo `git push` para `main` dispara
+  automaticamente `npm install` + `npm run build` + deploy real em
+  `metric-deeppink-squid-10.hostingersite.com` (confirmado por log de build
+  real visto pelo usuário). **Portanto, a partir de 2026-12-26, "commit/push
+  para o GitHub" e "deploy na Hostinger" são a MESMA ação** — não existem mais
+  como gates separados. Isso **eleva o risco de cada push**: não há rede de
+  segurança (sem staging) entre um bug e o usuário final ver o site quebrado.
+  Antes de cada push para `main`:
+  - rodar `npm run lint && npm run typecheck && npm run test && npm run build`
+    e confirmar os quatro passando (eu mesmo, não só o subagente Tester —
+    ver lição em `docs/Memoria.md` sobre falso-negativo/falso-positivo);
+  - para mudanças que afetam o que é renderizado (CSS, layout, fluxo de
+    login), inspecionar o resultado real (conteúdo do HTML/CSS gerado,
+    `npm start` local), não só o código-fonte — ver o incidente de Tailwind
+    não compilado em `docs/Memoria.md`;
+  - rodar `git status` para revisar o que está sendo incluído e conferir que
+    nenhum segredo (`.env`, credenciais) está sendo commitado.
+- Deploy manual avulso (fora do fluxo de `git push`, ex.: upload direto pelo
+  painel) continua exigindo autorização própria e específica, já que foge do
+  fluxo automático acima.
 
 ## Referências
 

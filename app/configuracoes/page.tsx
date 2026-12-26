@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { listarContasPendentes, atualizarPermissao } from "@/lib/actions/permissoes";
 import { Funcionalidade } from "@/lib/auth/permissoes";
+import RequerLogin from "@/components/RequerLogin";
 import { AlertCircle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -8,29 +9,9 @@ export const dynamic = "force-dynamic";
 export default async function ConfiguracoesPage() {
   const session = await auth();
 
-  // Se não autenticado, mostra mensagem de acesso restrito
+  // RN-AUTH-008: sem sessão, exige login antes de qualquer conteúdo.
   if (!session || !session.user) {
-    return (
-      <main className="flex flex-col min-h-screen">
-        <section className="flex-1 flex flex-col items-center justify-center px-4 py-16">
-          <div className="max-w-2xl w-full">
-            <div className="rounded-lg border border-red-200 bg-red-50 dark:bg-red-950 dark:border-red-800 p-8 text-center">
-              <div className="flex justify-center mb-4">
-                <div className="rounded-lg bg-red-100 dark:bg-red-900 p-4">
-                  <AlertCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
-                </div>
-              </div>
-              <h2 className="text-2xl font-semibold mb-2 text-red-900 dark:text-red-100">
-                Acesso Restrito
-              </h2>
-              <p className="text-red-800 dark:text-red-200">
-                Apenas administradores podem acessar as configurações.
-              </p>
-            </div>
-          </div>
-        </section>
-      </main>
-    );
+    return <RequerLogin funcionalidade="Configurações" />;
   }
 
   // Se autenticado mas não admin, mostra mensagem de acesso restrito

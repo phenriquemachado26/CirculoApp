@@ -14,11 +14,20 @@ export interface Permissao {
 /**
  * Verifica se uma conta tem uma permissão específica habilitada.
  * RN-PERM-002: Autorização sempre consultada no servidor.
+ * RN-PERM-006: Administrador tem as três permissões liberadas
+ * automaticamente para a PRÓPRIA conta (não depende de outro admin) — isso
+ * não dá acesso a dados de outras contas, que continuam exigindo vínculo e
+ * consentimento normais (RN-VINCULO-001/002, RN-PRIV-002).
  */
 export async function verificarPermissao(
   contaId: number,
-  funcionalidade: Funcionalidade
+  funcionalidade: Funcionalidade,
+  papel?: "usuario" | "admin"
 ): Promise<boolean> {
+  if (papel === "admin") {
+    return true;
+  }
+
   const permissoes = await query<Permissao>(
     "SELECT habilitada FROM permissoes WHERE conta_id = ? AND funcionalidade = ?",
     [contaId, funcionalidade]
