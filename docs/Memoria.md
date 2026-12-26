@@ -112,6 +112,36 @@ problemas reais adicionais:
   :<arquivo>` para `auth.ts`, `app/api/auth/[...nextauth]/route.ts` e
   `proxy.ts`.
 
+## Bug de produção — site sem CSS/JS após deploy real (2026-12-26)
+
+O usuário publicou a Fase 2 na Hostinger e reportou a página carregando sem
+nenhum estilo (HTML puro). **Causa**: `output: "standalone"` do Next.js não
+copia `public/` nem `.next/static` para dentro de `.next/standalone`
+automaticamente — isso é documentado pelo próprio Next.js, mas fácil de
+esquecer porque o build termina sem erro e o servidor local (`npm start`
+rodado a partir da raiz do repo, não de `.next/standalone`) funciona
+normalmente mesmo sem o fix, mascarando o problema em dev. Em produção, onde
+só o conteúdo de `.next/standalone` é publicado, toda requisição a
+`/_next/static/**` retorna 404 — a página renderiza (o servidor responde),
+mas sem CSS/JS nenhum.
+
+**Lição**: ao usar `output: "standalone"`, sempre validar localmente
+simulando o artefato real que vai para produção (`.next/standalone`), não só
+`npm start` a partir da raiz — o sintoma só aparece olhando dentro de
+`.next/standalone` ou testando o deploy publicado de verdade.
+
+**Correção**: criado `scripts/preparar-deploy.mjs` (copiado do mesmo padrão
+já validado em produção no projeto irmão "Meu Amigo José") e `build` passou a
+ser `next build --webpack && node scripts/preparar-deploy.mjs`. Validado
+localmente: `.next/standalone/public` e `.next/standalone/.next/static`
+passaram a existir após o build; `npm start` + `curl` confirmaram
+`/_next/static/css/*.css` retornando HTTP 200. Detalhes em
+`docs/Infraestrutura.md`.
+
+**Pendência**: o fix está no código (`main`), mas o artefato publicado na
+Hostinger ainda é o build antigo — o usuário precisa gerar um novo build e
+subir de novo para o CSS aparecer em produção.
+
 ## Aprendizados do fluxo multiagente
 
 - Na revisão da Fase 1, o subagente Tester reportou `REJECTED` (lint, typecheck,

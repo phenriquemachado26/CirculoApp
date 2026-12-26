@@ -4,8 +4,9 @@
 
 - Provedor: Hostinger, mesma conta usada pelo projeto "Meu Amigo José".
 - Recurso: "app Node.js" via hPanel (Phusion Passenger) — sem Docker.
-- Domínio/subdomínio: **ainda não confirmado pelo usuário** — pendência que
-  bloqueia o deploy real (não bloqueia o desenvolvimento local).
+- Domínio/subdomínio: domínio temporário da Hostinger observado em uso pelo
+  usuário (2026-12-26): `metric-deeppink-squid-10.hostingersite.com`. Domínio
+  definitivo ainda não confirmado.
 - Plano Hostinger exato (compartilhado vs. Business): assumido igual ao de
   "Meu Amigo José" por instrução do usuário; não há confirmação textual do
   nome exato do plano — reconfirmar antes do primeiro deploy real.
@@ -13,11 +14,24 @@
 ## Build e entrypoint
 
 - `next build --webpack` gera saída `output: "standalone"` em `.next/standalone`.
+- **`output: "standalone"` não copia `public/` nem `.next/static` para dentro
+  de `.next/standalone` automaticamente** — por isso o script `build` roda
+  `next build --webpack && node scripts/preparar-deploy.mjs`, que valida os
+  artefatos essenciais do Next (`BUILD_ID`, `routes-manifest.json`,
+  `required-server-files.json`, `standalone/server.js`) e copia `public/` e
+  `.next/static` para dentro de `.next/standalone` (mesmo padrão já usado em
+  "Meu Amigo José"). **Sem esse passo, o deploy sobe e responde, mas sem CSS
+  nem JS** — a página carrega como HTML puro sem estilo nenhum (bug real
+  encontrado em produção na Fase 2, ver `docs/Memoria.md`).
 - `server.js` na raiz é o entrypoint exigido pelo Phusion Passenger — carrega
   variáveis de ambiente via `@next/env` e delega para
   `.next/standalone/server.js`.
 - `npm start` roda `node server.js` (simula localmente o comportamento do
   hPanel).
+- **O que subir para a Hostinger**: o conteúdo de `.next/standalone/` (que já
+  inclui `public/` e `.next/static/` após o `npm run build`), mais `server.js`
+  na raiz e o `node_modules` de produção (ou rodar `npm install --omit=dev`
+  no próprio servidor). Não basta subir só `.next/standalone/server.js`.
 
 ## Variáveis de ambiente
 
@@ -53,14 +67,49 @@ GitHub Actions (`.github/workflows/ci.yml`): lint, typecheck, test, build —
 roda em cada push/PR. Não faz deploy (deploy é manual e exige autorização
 explícita por publicação, conforme `CLAUDE.md`).
 
-## Deploy (ainda não executado)
+## Deploy
 
-Pendente até:
+Deploy real feito pelo próprio usuário (fora do escopo desta sessão — ver
+`CLAUDE.md`, seção "Publicação"), em `metric-deeppink-squid-10.hostingersite.com`.
 
-1. Confirmação de domínio/subdomínio.
-2. Confirmação do plano Hostinger.
+### Bug encontrado em produção (2026-12-26): página sem CSS/JS
+
+**Sintoma relatado pelo usuário**: o site publicado carregava o HTML (texto,
+links, "Entrar com Google" visível), mas sem nenhum estilo — página toda em
+texto puro, sem Tailwind/shadcn aplicado.
+
+**Causa**: `output: "standalone"` do Next.js não copia `public/` nem
+`.next/static` para dentro de `.next/standalone` automaticamente — e o script
+`build` do projeto ainda era só `next build --webpack`, sem o passo de cópia.
+No deploy, `.next/standalone/.next/static` não existia, então toda
+requisição a `/_next/static/css/*.css` e `/_next/static/chunks/*.js` voltava
+404 — o servidor respondia, a página renderizava, mas sem nenhum asset.
+
+**Correção**: criado `scripts/preparar-deploy.mjs` (mesmo padrão já usado em
+"Meu Amigo José") e `build` passou a ser
+`next build --webpack && node scripts/preparar-deploy.mjs`. O script valida
+os artefatos essenciais (`BUILD_ID`, `routes-manifest.json`,
+`required-server-files.json`, `standalone/server.js`) e copia `public/` e
+`.next/static` para dentro de `.next/standalone`. Validado localmente: após
+`npm run build`, `.next/standalone/public` e `.next/standalone/.next/static`
+passaram a existir; `npm start` + `curl` confirmaram `/_next/static/css/*.css`
+retornando HTTP 200 (antes do fix, retornaria 404).
+
+**Pendência do usuário**: gerar um novo build (`npm run build`) e repetir o
+processo de subir para a Hostinger — o código já corrigido está em
+`main` (commit a confirmar no próximo push), mas o artefato publicado
+atualmente na Hostinger ainda é o build antigo, sem este fix.
+
+### Procedimento de deploy
+
+1. Confirmação de domínio/subdomínio definitivo (ainda pendente — hoje usa
+   domínio temporário da Hostinger).
+2. Confirmação do plano Hostinger exato.
 3. Autorização explícita do usuário para o escopo específico de publicação
    (commit → push → deploy), com resumo do diff e plano de rollback.
+4. `npm run build` gera `.next/standalone` já com `public/` e `.next/static`
+   copiados (ver acima) — é esse diretório, junto com `server.js` na raiz,
+   que deve ser publicado.
 
 ## App nativo (mobile/)
 
@@ -74,3 +123,7 @@ ADR-004 em `docs/Arquitetura.md` para os custos e riscos envolvidos.
   preparo de deploy).
 - 2026-12-25 — Fase 2: novas variáveis de ambiente (MySQL + NextAuth),
   migração inicial do banco e script de provisionamento do admin.
+- 2026-12-26 — Bug de produção (CSS/JS ausentes no deploy real): adicionado
+  `scripts/preparar-deploy.mjs` e passo de cópia de `public`/`.next/static`
+  para `.next/standalone` no script `build`; domínio temporário da Hostinger
+  registrado.

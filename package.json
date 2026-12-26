@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build --webpack",
+    "build": "next build --webpack && node scripts/preparar-deploy.mjs",
     "start": "cross-env NODE_ENV=production node server.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
