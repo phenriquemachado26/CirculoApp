@@ -56,7 +56,10 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   (bump para `16.5.3`), e renomeação `middleware.ts` → `proxy.ts` (convenção
   do Next 16). Testes (lint/typecheck/test/build) reverificados por mim após
   cada correção — todos passando.
-- **Fase 3 (Perfil e personalização)**: implementada diretamente por mim
+- **Fase 3 (Perfil e personalização)**: **concluída e publicada no GitHub**
+  (commit `4904167`, branch `main`) — Validator e Security Specialist
+  aprovaram (Validator rejeitou uma vez por falta de testes, corrigido e
+  reaprovado). Implementada diretamente por mim
   (sem delegar a Coder), dado o histórico de problemas do subagente nas
   fases anteriores e o risco elevado de cada push desde ADR-010. Escopo:
   migração `db/migrations/002-perfis.sql`; `lib/perfil/avatares.ts` (10
@@ -140,7 +143,8 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Bug de produção persistiu após o fix acima — causa raiz real: `postcss.config.mjs` ausente (Tailwind nunca processado) + tokens de cor sem `@theme` em `app/globals.css` | Corrigido: `postcss.config.mjs` criado; `@theme inline` adicionado com os tokens de cor/raio usados pelos componentes. Verificado inspecionando o CONTEÚDO do CSS compilado (não só status HTTP): zero diretivas `@apply`/`@tailwind` cruas, classes reais presentes (`.flex`, `.border-border`, `.text-foreground`); confirmado também via `npm start` + `curl`. lint/typecheck/test reverificados |
 | 2026-12-26 | Orientação de configuração do Google Cloud Console (OAuth) + correção de `trustHost` ausente | `auth.config.ts` ganhou `trustHost: true` (sem ele, login falharia em produção na Hostinger com `UntrustedHost` — mesmo ajuste de "Meu Amigo José"); passo a passo completo documentado em `docs/Auth.md`. lint/typecheck/test reverificados |
 | 2026-12-26 | Fase 3 — Perfil e personalização (login exigido nas 4 telas, formulário real de perfil com 10 avatares, bypass de permissão do admin, redesenho da tela de login) | Implementado diretamente por mim; lint/typecheck/test/build reverificados a cada mudança relevante |
-| 2026-12-26 | Fase 3 — Validator e Security Specialist independentes (subagentes Sonnet) | Security Specialist: APPROVED de primeira. Validator: REJECTED (sem testes cobrindo RN-PERM-006 e RN-PERFIL-001/004/005) → corrigido: `tests/unit/perfil.test.ts` criado (10 casos: bypass de admin, guarda de autenticação, campos vazios, limites de tamanho, avatar inválido, contaId sempre da sessão, erro genérico sem vazar detalhe); rastreabilidade arquivo+teste adicionada em `docs/RegrasNegocio.md`. lint/typecheck/test (17/17) reverificados |
+| 2026-12-26 | Fase 3 — Validator e Security Specialist independentes (subagentes Sonnet) | Security Specialist: APPROVED de primeira. Validator: REJECTED (sem testes cobrindo RN-PERM-006 e RN-PERFIL-001/004/005) → corrigido: `tests/unit/perfil.test.ts` criado (10 casos: bypass de admin, guarda de autenticação, campos vazios, limites de tamanho, avatar inválido, contaId sempre da sessão, erro genérico sem vazar detalhe); rastreabilidade arquivo+teste adicionada em `docs/RegrasNegocio.md`. lint/typecheck/test (17/17) reverificados. Validator reavaliado: APPROVED |
+| 2026-12-26 | Fase 3 — commit e push final | lint/typecheck/test (17/17)/build reverificados por mim uma última vez antes do push. Commit `4904167` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`fa71822..4904167`) — dispara deploy real na Hostinger (ADR-010) |
 
 ## Histórico
 
