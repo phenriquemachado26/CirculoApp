@@ -472,6 +472,68 @@ nenhum lugar. Os três casos foram adicionados.
   migrações deste projeto (`CONSTRAINT nome CHECK (...)`, nunca `CHECK (...)`
   solto), mesmo quando o nome não é estritamente necessário para a lógica.
 
+## Correções pós-deploy a partir de testes reais em produção (2026-12-26)
+
+O usuário testou o site real com duas contas Google (`phenriquemachado26
+@gmail.com` admin, `phenriquemachado26projetos@gmail.com` segunda conta) e
+reportou bugs em mensagens curtas e sucessivas. Dois deles exigiram
+diagnóstico cuidadoso antes de corrigir.
+
+**Botões de vínculo "sem efeito" — na verdade dois bugs diferentes, não um.**
+O primeiro relato ("clico em Aceitar e nada acontece, nem um piscar da
+página") parecia, à primeira vista, o mesmo tipo de bug já visto nesta fase
+(deploy publicando artefato velho sem assets estáticos). Antes de assumir
+isso, verifiquei via `curl` que o HTML e os chunks JS do deploy atual
+respondiam HTTP 200 — descartando essa hipótese. Só depois de perguntar
+(`AskUserQuestion`, duas rodadas) e o usuário confirmar que **o vínculo
+realmente tinha sido criado** ("está até vinculado... e não aparece em
+configurações") ficou claro que a mutação sempre funcionou — o problema era
+puramente de UI não atualizar sem F5. **Causa raiz (lição de Next.js não
+óbvia)**: uma Server Action chamada de `<form action={...}>` que só muda
+dados no banco não garante, por si só, que o Router Cache do **cliente**
+descarte a cópia já renderizada da página — mesmo numa rota com `export
+const dynamic = "force-dynamic"` (que só garante frescor no servidor a cada
+request, não invalida o cache do navegador depois de um form submit). É
+preciso chamar `revalidatePath(caminho, tipo)` explicitamente dentro da
+própria Server Action, após a mutação ter sucesso. Usei `tipo: "layout"` em
+vez do padrão `"page"` porque isso também invalida o layout raiz
+compartilhado — e com ele o badge de convites pendentes do menu
+(`contarConvitesPendentes`), sem precisar de uma segunda chamada. **Lição
+geral**: sempre que um botão "parece sem efeito" numa Server Action que muda
+dado e fica numa página renderizada no servidor, suspeitar primeiro de
+`revalidatePath` ausente antes de qualquer outra hipótese — é barato de
+checar (grep pela chamada) e o sintoma (mutação funciona, UI não reflete até
+F5) é bem específico.
+
+**`revalidatePath` quebra teste Vitest fora de um request real.** Ao chamar
+`revalidatePath` dentro de funções testadas por `tests/unit/vinculos.test.ts`
+e `tests/unit/permissoes-acao.test.ts`, 7 testes passaram a falhar com
+`Invariant: static generation store missing` — porque a função depende de um
+contexto de request real do Next.js (`async_hooks`) que não existe rodando
+puro no Vitest. Corrigido mockando o módulo inteiro:
+`vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))`.
+
+**`/configuracoes` escondendo contas já liberadas era um bug de verdade, não
+só falta de atualização.** Ao investigar o relato acima, descobri que
+`listarContasPendentes()` filtrava `WHERE p.habilitada = false` — então uma
+conta com as três permissões já ligadas simplesmente desaparecia da tela do
+admin. Isso contradizia diretamente RN-PERM-008 ("administradores gerenciam
+acessos de todos os usuários, sem exceção"), já confirmada pelo usuário
+antes. Renomeado para `listarTodasContas()`, sem filtro, com um selo
+"Aguardando liberação" por conta pendente em vez de omitir as liberadas.
+
+**Outras três correções pedidas/relatadas na mesma leva, sem ambiguidade,
+sem precisar de investigação:**
+- Sidebar ganhou filtro por permissão (RN-PERM-009) — pedido direto do
+  usuário ("se a pessoa não tem acesso, nem precisa exibir no menu").
+- `sairAction` ganhou `signOut({ redirectTo: "/" })` — sem isso, o NextAuth
+  volta para a página de onde o logout foi chamado (o usuário saiu de
+  `/pessoas` e caiu na tela "Faça login" de `/pessoas`, não na Home).
+- Google OAuth ganhou `authorization: { params: { prompt: "select_account" }
+  }` no provider — sem isso, clicar em "Entrar" reloga direto na última
+  conta Google usada no navegador, sem oferecer o seletor de conta,
+  atrapalhando testar com duas contas.
+
 ## Continuidade entre ferramentas (Claude Code ↔ Codex)
 
 O usuário alterna entre este ambiente e outra ferramenta ("Codex") para
@@ -513,3 +575,10 @@ suficiente para a outra ferramenta retomar sem perder contexto.
   `003-vinculos.sql` no editor SQL do phpMyAdmin, todos nas linhas de
   `CHECK (...)` sem nome; corrigido nomeando as três constraints
   (`CONSTRAINT chk_... CHECK (...)`).
+- 2026-12-26 — Correções pós-deploy a partir de testes reais do usuário com
+  duas contas Google: diagnóstico do "sem efeito" nos botões de vínculo
+  (descartado deploy velho via `curl`, confirmado via `AskUserQuestion` que a
+  mutação sempre funcionava) levou à lição do `revalidatePath` ausente após
+  Server Action chamada de `<form action>`; `/configuracoes` escondia contas
+  já liberadas (bug real, RN-PERM-008); Sidebar passa a filtrar por
+  permissão (RN-PERM-009); logout e seletor de conta Google corrigidos.

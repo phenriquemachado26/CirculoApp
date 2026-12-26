@@ -70,6 +70,27 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   gerencia só a tabela `permissoes`), `lib/actions/vinculos.ts` (nenhuma
   função aceita bypass de papel admin para criar vínculo em nome de
   terceiro).
+  **Correção (2026-12-26, mesmo dia):** a tela de Configurações só listava
+  contas com alguma permissão ainda desligada (`listarContasPendentes`) —
+  uma conta já totalmente aprovada "sumia" da lista, contradizendo "sem
+  exceção" na prática. Renomeada/corrigida para `listarTodasContas`, que
+  lista **todas** as contas que já logaram pelo menos uma vez, destacando
+  com um selo "Aguardando liberação" só as que têm alguma permissão
+  pendente — sem nunca esconder as demais. Rastreabilidade:
+  `lib/actions/permissoes.ts` (`listarTodasContas`),
+  `tests/unit/permissoes-acao.test.ts`.
+- **RN-PERM-009** `confirmada` (2026-12-26, pedido explícito do usuário) — O
+  menu lateral (Sidebar) não exibe um item de navegação para uma
+  funcionalidade (Mapa, Pessoas, Perfil) que a conta autenticada não tem
+  habilitada, nem o item "Configurações" para quem não é admin. "Visão
+  Geral" é sempre exibida (não é uma das três permissões individuais —
+  RN-PERM-001). Isso é só uma conveniência de navegação: acessar a URL
+  direta de uma funcionalidade sem permissão continua mostrando o aviso de
+  "aguardando liberação" normalmente (RN-PERM-005) — esconder do menu não
+  substitui a checagem de autorização no servidor (RN-PERM-002), só evita
+  oferecer um link que levaria a esse aviso. Rastreabilidade:
+  `components/Sidebar.tsx`, `app/layout.tsx` (busca `listarPermissoes` da
+  conta), `tests/unit/sidebar.test.tsx`.
 
 ## Vínculos e consentimento (RN-VINCULO)
 

@@ -10,6 +10,11 @@ export default {
     Google({
       clientId: process.env.AUTH_GOOGLE_ID,
       clientSecret: process.env.AUTH_GOOGLE_SECRET,
+      // Sem isto, o Google reusa a sessão do navegador e loga direto na
+      // última conta usada, sem exibir o seletor de contas — importante
+      // aqui porque é comum uma mesma pessoa ter mais de uma conta
+      // Google (ex.: para testar os dois lados de um vínculo).
+      authorization: { params: { prompt: "select_account" } },
     }),
   ],
   pages: {

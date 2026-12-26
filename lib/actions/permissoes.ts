@@ -3,6 +3,7 @@
 import { auth } from "@/auth";
 import { query, execute } from "@/lib/db";
 import { Funcionalidade } from "@/lib/auth/permissoes";
+import { revalidatePath } from "next/cache";
 
 interface ContaComPermissoes {
   id: number;
@@ -17,13 +18,13 @@ interface ContaComPermissoes {
 }
 
 /**
- * Lista contas com pelo menos uma permissão desligada.
+ * Lista todas as contas que já fizeram login, com suas permissões.
+ * RN-PERM-008: admin gerencia o acesso de qualquer conta, sem exceção — não
+ * só das que ainda têm alguma permissão pendente.
  * RN-PERM-002: Checagem de admin no servidor.
  * Acesso: só papel = admin.
  */
-export async function listarContasPendentes(): Promise<
-  ContaComPermissoes[]
-> {
+export async function listarTodasContas(): Promise<ContaComPermissoes[]> {
   const session = await auth();
 
   // Checar autenticação
@@ -36,12 +37,9 @@ export async function listarContasPendentes(): Promise<
     throw new Error("Acesso negado: apenas administradores");
   }
 
-  // Query: contas que têm pelo menos uma permissão desligada
   const contas = await query<any>(
-    `SELECT DISTINCT c.id, c.email, c.papel, c.criado_em
+    `SELECT c.id, c.email, c.papel, c.criado_em
      FROM contas c
-     JOIN permissoes p ON c.id = p.conta_id
-     WHERE p.habilitada = false
      ORDER BY c.criado_em DESC`,
     []
   );
@@ -125,6 +123,11 @@ export async function atualizarPermissao(
           : `${funcionalidade}: nenhuma linha afetada (conta/funcionalidade não encontrada)`,
       ]
     );
+
+    // Sem isso, o botão parece "sem efeito": a página só reflete a mudança
+    // num reload manual, porque o Server Action por si só não garante que o
+    // Router Cache do cliente descarte a versão antiga desta rota.
+    revalidatePath("/configuracoes", "layout");
 
     return {
       sucesso: afetou,

@@ -44,13 +44,15 @@ Conta autenticada → acessa / → redirect("/visao-geral") (T-01 ajustada,
 Login bem-sucedido → layout.tsx detecta sessão → renderiza Header + Sidebar
 Header: logo "CírculoApp" → sempre leva a /visao-geral
         avatar + nome + email + papel (dados reais da conta/perfil)
-        botão "Sair" → sairAction (lib/actions/auth.ts) → signOut()
-Sidebar (menu lateral, clique troca o conteúdo da área principal):
-   ├── Visão Geral (T-06) — dashboard com indicadores reais
-   ├── Mapa (T-02)
-   ├── Pessoas (T-03)
-   ├── Perfil (T-04)
-   └── Configurações (T-05)
+        botão "Sair" → sairAction (lib/actions/auth.ts) → signOut({redirectTo:"/"})
+Sidebar (menu lateral, clique troca o conteúdo da área principal; a partir de
+   2026-12-26, RN-PERM-009, cada item só aparece se a conta tem a permissão
+   correspondente habilitada):
+   ├── Visão Geral (T-06) — dashboard com indicadores reais (sempre visível)
+   ├── Mapa (T-02) — exige permissão "mapa"
+   ├── Pessoas (T-03) — exige permissão "vinculos"
+   ├── Perfil (T-04) — exige permissão "perfil"
+   └── Configurações (T-05) — só papel=admin
 Mobile: Sidebar vira painel deslizante, aberto pelo botão de menu no Header
 ```
 
@@ -70,7 +72,10 @@ Usuário autenticado → /mapa | /pessoas | /perfil
    └── permissão desligada → aviso "aguardando liberação" (RN-PERM-005)
 
 Usuário autenticado (papel=admin) → /configuracoes
-   → lista de contas pendentes → liga/desliga permissão de uma conta
+   → lista TODAS as contas já logadas ao menos uma vez (RN-PERM-008,
+     correção 2026-12-26 — antes só listava as pendentes), com selo
+     "Aguardando liberação" nas que têm alguma permissão desligada
+   → liga/desliga permissão de uma conta
    → grava auditoria, efeito imediato na próxima checagem (ADR-007)
 
 Admin inicial: NUNCA criado pelo login. Só por
@@ -127,3 +132,7 @@ Sidebar mostra contagem de convites pendentes ao lado de "Pessoas"
   real de vínculos; novo fluxo de convite/aceite/reciprocidade/bloqueio
   documentado; Sidebar ganha contagem de convites pendentes; Visão Geral
   ganha card "Pessoas Vinculadas".
+- 2026-12-26 — Correções pós-deploy: Sidebar passa a filtrar itens por
+  permissão da conta (RN-PERM-009); `/configuracoes` passa a listar todas as
+  contas, não só as pendentes (RN-PERM-008); `sairAction` passa a redirecionar
+  sempre para `/` (antes voltava para a página onde "Sair" foi clicado).

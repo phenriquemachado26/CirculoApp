@@ -10,9 +10,13 @@ vi.mock("@/auth", () => ({
   auth: vi.fn(),
 }));
 
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+}));
+
 import * as db from "@/lib/db";
 import { auth } from "@/auth";
-import { obterEstatisticasSistema } from "@/lib/actions/permissoes";
+import { obterEstatisticasSistema, listarTodasContas } from "@/lib/actions/permissoes";
 
 function mockSessao(papel: "usuario" | "admin") {
   vi.mocked(auth).mockResolvedValue({
@@ -52,5 +56,37 @@ describe("obterEstatisticasSistema (dashboard Visão Geral)", () => {
       totalContasComPendencia: 3,
       totalAdmins: 2,
     });
+  });
+});
+
+describe("listarTodasContas (RN-PERM-008 — admin gerencia qualquer conta, sem exceção)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("deve rejeitar quando papel não é admin", async () => {
+    mockSessao("usuario");
+
+    await expect(listarTodasContas()).rejects.toThrow(/acesso negado/i);
+  });
+
+  it("deve retornar contas mesmo quando todas as permissões já estão habilitadas", async () => {
+    mockSessao("admin");
+    const mockQuery = vi.spyOn(db, "query");
+    mockQuery
+      .mockResolvedValueOnce([
+        { id: 2, email: "ja-aprovado@example.com", papel: "usuario", criado_em: "2026-01-01" },
+      ] as never) // SELECT contas (sem filtro de pendência)
+      .mockResolvedValueOnce([
+        { id: 1, funcionalidade: "perfil", habilitada: true },
+        { id: 2, funcionalidade: "vinculos", habilitada: true },
+        { id: 3, funcionalidade: "mapa", habilitada: true },
+      ] as never);
+
+    const resultado = await listarTodasContas();
+
+    expect(resultado).toHaveLength(1);
+    expect(resultado[0].email).toBe("ja-aprovado@example.com");
+    expect(resultado[0].permissoes.every((p) => p.habilitada)).toBe(true);
   });
 });

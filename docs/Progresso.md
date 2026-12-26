@@ -122,6 +122,31 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   Documentação sincronizada nos 11 documentos de governança (RN-VINCULO-005
   a 008, ADR-013, E-CONVITE/E-VINCULO/E-BLOQUEIO).
 
+- **Correções pós-deploy a partir de testes reais do usuário em produção
+  (2026-12-26, mesmo dia da Fase 4)**: **implementadas e testadas, commit/push
+  ainda pendente no momento deste registro.** Cinco bugs reportados um a um
+  pelo usuário testando com duas contas Google reais
+  (`phenriquemachado26@gmail.com` admin, `phenriquemachado26projetos@gmail.com`
+  segunda conta): (1) botões Aceitar/Recusar/Bloquear/Desbloquear em
+  `/pessoas` pareciam "sem efeito" — causa raiz: faltava `revalidatePath`
+  após a Server Action, então o Router Cache do cliente mantinha a versão
+  antiga da página (a mutação sempre funcionou) — corrigido em
+  `lib/actions/vinculos.ts` (ADR-014); (2) `/configuracoes` não mostrava uma
+  conta já totalmente liberada — causa raiz: `listarContasPendentes` filtrava
+  só contas com permissão pendente, contradizendo RN-PERM-008 — renomeada
+  para `listarTodasContas`, sem filtro, com selo "Aguardando liberação" por
+  conta; (3) pedido direto do usuário: Sidebar não deve exibir item de menu
+  sem a permissão correspondente (nova RN-PERM-009); (4) "Sair" levava de
+  volta para a página atual (ex.: `/pessoas`) em vez da tela de login
+  principal — corrigido com `signOut({ redirectTo: "/" })`; (5) o seletor de
+  conta Google não aparecia mais (login direto na última conta usada),
+  atrapalhando testar com duas contas — corrigido com
+  `authorization: { params: { prompt: "select_account" } }` em
+  `auth.config.ts`. 48/48 testes passando (3 novos em `tests/unit/
+  sidebar.test.tsx`, 2 novos em `tests/unit/permissoes-acao.test.ts`, mocks de
+  `next/cache` adicionados onde `revalidatePath` é exercitado). Documentação
+  sincronizada nos 11 documentos de governança.
+
 ## Backlog (próximos passos, nesta ordem)
 
 1. Fase 1 — Fundação publicável: scaffold Next.js/Tailwind/shadcn/ui, home
@@ -211,6 +236,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Fase 4 — Validator e Security Specialist independentes (subagentes Sonnet) | Validator: REJECTED (sem teste de caminho feliz de `bloquearConta`/`desbloquear` nem de direcionalidade de `listarVinculos`) → `tests/unit/vinculos.test.ts` ganhou os 3 casos faltantes. Security Specialist: REJECTED severidade média (`enviarConvite` vazava, por mensagem e por contagem de consultas diferentes, se o email já tinha conta/vínculo ativo — violação pontual de RN-VINCULO-004) → mensagem de sucesso unificada e consultas equalizadas entre os ramos (sentinela de conta inexistente), com teste de regressão comparando os três cenários. lint/typecheck/test (43/43)/build reverificados após cada correção |
 | 2026-12-26 | Fase 4 — commit e push final | lint/typecheck/test (43/43)/build reverificados por mim uma última vez antes do push. Commit `8fc809d` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`c669d90..8fc809d`) — dispara deploy real na Hostinger (ADR-010). Migração `003-vinculos.sql` ainda precisa ser aplicada manualmente via phpMyAdmin |
 | 2026-12-26 | Correção: `db/migrations/003-vinculos.sql` rejeitada pelo editor SQL do phpMyAdmin (5 erros nas linhas de `CHECK` sem nome) | Corrigido nomeando as três constraints `CHECK` com `CONSTRAINT chk_... CHECK (...)` |
+| 2026-12-26 | Correções pós-deploy: botões de vínculo "sem efeito" (faltava `revalidatePath`), `/configuracoes` escondendo contas já liberadas (RN-PERM-008), Sidebar sem filtro por permissão (nova RN-PERM-009), logout voltando para a página atual em vez da Home, Google sem seletor de conta | Implementado diretamente por mim a partir de 5 bugs reportados um a um pelo usuário testando em produção com duas contas Google; lint/typecheck/test (48/48)/build reverificados; documentação sincronizada nos 11 documentos de governança; commit/push pendente |
 
 ## Histórico
 
@@ -247,3 +273,8 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   desbloqueio, revogação, badge de pendências; espaçamento lateral e
   organização de campos revisados em todas as telas pós-login; correção de
   anti-enumeração em `enviarConvite` após achado do Security Specialist.
+- 2026-12-26 — Correções pós-deploy (ADR-014, ADR-015, RN-PERM-008 revisada,
+  RN-PERM-009 nova): `revalidatePath` adicionado a todas as mutações de
+  vínculos/permissões; `/configuracoes` passa a listar todas as contas;
+  Sidebar passa a filtrar por permissão; logout e seletor de conta Google
+  corrigidos; documentação sincronizada nos 11 documentos de governança.

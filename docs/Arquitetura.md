@@ -227,6 +227,45 @@ mensagem de sucesso e sempre executando a mesma sequência de consultas
 (usando uma conta-sentinela `0`, que nunca corresponde a um ID real, quando
 o email não tem conta) — ver RN-VINCULO-004 atualizada.
 
+### ADR-014 — Server Actions chamadas de `<form action>` precisam de `revalidatePath` explícito
+
+Depois do primeiro teste real de ponta a ponta da Fase 4 (duas contas Google
+reais, uma aceitando o convite da outra), o usuário reportou que clicar em
+Aceitar/Recusar/Bloquear/Desbloquear parecia "sem efeito" — mas, ao atualizar
+a página manualmente, a ação tinha sido aplicada com sucesso. Ou seja: a
+mutação no banco sempre funcionou; só a tela não refletia o resultado sem um
+reload manual.
+
+Causa: nenhuma das Server Actions de `lib/actions/vinculos.ts` (nem
+`atualizarPermissao` em `lib/actions/permissoes.ts`) chamava
+`revalidatePath()`. Um `<form action={servidor}>` não invalida
+automaticamente, por si só, o Router Cache do cliente para a rota atual —
+mesmo em rotas `force-dynamic`, que garantem dado fresco no SERVIDOR a cada
+requisição, mas não instruem o CLIENTE a descartar a versão que já tinha em
+memória depois de uma submissão de formulário.
+
+Correção: toda Server Action de `lib/actions/vinculos.ts` que muda estado
+passa a chamar `revalidatePath("/pessoas", "layout")` ao final (o tipo
+`"layout"` invalida também o layout raiz compartilhado por todas as rotas,
+atualizando o badge de convites pendentes no `Sidebar`/`Header` no mesmo
+round-trip); `atualizarPermissao` passa a chamar
+`revalidatePath("/configuracoes", "layout")`. Nenhuma mudança de
+comportamento de negócio — só a tela agora reflete o que o banco já fazia
+desde a primeira versão.
+
+### ADR-015 — Menu lateral oculta funcionalidades sem permissão (RN-PERM-009)
+
+Pedido explícito do usuário: "se a pessoa não tem acesso a uma
+funcionalidade, nem é preciso exibir no menu para ela". `app/layout.tsx`
+passou a buscar `listarPermissoes(contaId)` (já existente, usada antes só na
+Visão Geral) e repassar um mapa `{ perfil, vinculos, mapa }` através de
+`Header` até `Sidebar`, que filtra os itens de navegação contra esse mapa
+(e contra `isAdmin` para "Configurações"). "Visão Geral" nunca é filtrada —
+não é uma das três permissões individuais. Isso é puramente de navegação:
+acessar a URL diretamente continua mostrando o aviso de "aguardando
+liberação" (RN-PERM-005) — a checagem de autorização no servidor
+(RN-PERM-002) não muda.
+
 ## Camadas
 
 - **Apresentação**: `app/` (Next.js App Router), componentes em `components/`.
@@ -260,3 +299,10 @@ o email não tem conta) — ver RN-VINCULO-004 atualizada.
   convite manual e solicitação recíproca automática; anti-enumeração
   estendida ao bloqueio; três tabelas novas em
   `db/migrations/003-vinculos.sql`.
+- 2026-12-26 — ADR-014/015, pós-teste real de ponta a ponta: `revalidatePath`
+  adicionado às Server Actions de vínculos/permissões (botões pareciam "sem
+  efeito" sem reload manual); menu lateral passa a ocultar funcionalidades
+  sem permissão (RN-PERM-009); `listarContasPendentes` renomeada/corrigida
+  para `listarTodasContas` (RN-PERM-008 — uma conta já aprovada não podia
+  sumir da tela de Configurações); login Google ganhou seletor de contas;
+  logout passa a sempre voltar para a tela principal.

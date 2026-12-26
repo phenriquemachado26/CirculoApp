@@ -78,6 +78,7 @@ interface HeaderProps {
   papel: "usuario" | "admin";
   avatarSlug: string | null;
   convitesPendentes: number; // Fase 4 — repassado ao Sidebar (badge de "Pessoas")
+  permissoes: { perfil: boolean; vinculos: boolean; mapa: boolean }; // RN-PERM-009 — repassado ao Sidebar
 }
 ```
 
@@ -87,11 +88,16 @@ import Header from "@/components/Header";
 import { auth } from "@/auth";
 import { obterPerfil } from "@/lib/actions/perfil";
 import { contarConvitesPendentes } from "@/lib/actions/vinculos";
+import { listarPermissoes } from "@/lib/auth/permissoes";
 // No layout.tsx (Server Component)
 const session = await auth();
-const [perfil, convitesPendentes] = session?.user
-  ? await Promise.all([obterPerfil(), contarConvitesPendentes()])
-  : [null, 0];
+const [perfil, convitesPendentes, permissoes] = session?.user
+  ? await Promise.all([
+      obterPerfil(),
+      contarConvitesPendentes(),
+      listarPermissoes(session.user.contaId),
+    ])
+  : [null, 0, []];
 {session?.user && (
   <Header
     nome={perfil?.nome_exibicao || perfil?.apelido || session.user.name || session.user.email || "Conta"}
@@ -99,6 +105,7 @@ const [perfil, convitesPendentes] = session?.user
     papel={session.user.papel}
     avatarSlug={perfil?.avatar_slug ?? null}
     convitesPendentes={convitesPendentes}
+    permissoes={permissoesMenu} // derivado de `permissoes`, ver RN-PERM-009
   />
 )}
 ```
@@ -123,6 +130,12 @@ Mapa, Pessoas, Perfil, Configurações), renderizado por dentro de `Header`
   numérico arredondado ao lado do rótulo "Pessoas" (único item com badge);
   rótulo do link passa a ficar em `<span className="flex-1">` para o badge
   poder ficar alinhado ao final da linha
+- Filtragem por permissão (RN-PERM-009, 2026-12-26): cada item (exceto
+  "Visão Geral") declara qual permissão exige (`mapa`/`vinculos`/`perfil`,
+  ou `admin` para "Configurações"); `itensVisiveis` filtra a lista contra as
+  props `permissoes`/`isAdmin` antes de renderizar — uma conta sem a
+  permissão correspondente simplesmente não vê o item no menu (continua
+  vendo o aviso de "aguardando liberação" se acessar a URL direta).
 
 **Props:**
 ```ts
@@ -130,6 +143,8 @@ interface SidebarProps {
   mobileOpen: boolean;
   onNavigate: () => void;
   convitesPendentes: number; // Fase 4 — badge ao lado de "Pessoas"
+  permissoes: { perfil: boolean; vinculos: boolean; mapa: boolean }; // RN-PERM-009
+  isAdmin: boolean; // RN-PERM-009 — exibe "Configurações"
 }
 ```
 
@@ -194,12 +209,14 @@ import AvisoAguardandoLiberacao from "@/components/AvisoAguardandoLiberacao";
 ### 4. `PermissaoToggle` (interno de `app/configuracoes/page.tsx`)
 
 **Propósito:** Painel admin de gerenciamento de permissões (Fase 2) — toggle
-individual de uma permissão (perfil/vínculos/mapa) de uma conta pendente.
+individual de uma permissão (perfil/vínculos/mapa) de **qualquer conta**
+(RN-PERM-008 — não só as pendentes).
 
 **Features:**
 - Componente de servidor interno (não exportado, não reutilizável fora desta
-  página) — renderizado dentro do loop de contas pendentes em
-  `ConfiguracoesPage`
+  página) — renderizado dentro do loop de **todas as contas** (RN-PERM-008,
+  correção 2026-12-26: `ConfiguracoesPage` lista cada conta já logada ao menos
+  uma vez, não só as pendentes) em `ConfiguracoesPage`
 - Cada instância é um `<form>` com Server Action inline (`"use server"`) que
   chama `atualizarPermissao(contaId, funcionalidade, novoEstado)`
 - Botão alterna cor/rótulo conforme estado atual (`habilitada` →
@@ -225,7 +242,11 @@ individual de uma permissão (perfil/vínculos/mapa) de uma conta pendente.
 ```
 
 **Uso:** Apenas interno a `app/configuracoes/page.tsx`, dentro do mapeamento
-de `contasPendentes` retornado por `listarContasPendentes()`.
+de `contas` retornado por `listarTodasContas()` (renomeada de
+`listarContasPendentes()` em 2026-12-26 — RN-PERM-008). Cada conta com alguma
+permissão ainda desabilitada exibe um selo amarelo "Aguardando liberação" ao
+lado do e-mail, mas a conta continua visível e gerenciável mesmo depois de
+totalmente liberada.
 
 ### 5. `RequerLogin` (components/RequerLogin.tsx)
 
@@ -498,3 +519,11 @@ Testado com https://webaim.org/resources/contrastchecker/
   Visão Geral). Branch autenticado antigo (cartão "Bem-vindo(a) de volta" +
   Sair) removido de `app/page.tsx`, já coberto pelo `Header` em qualquer
   tela.
+- 2026-12-26 — Correções pós-deploy a partir de bugs reportados pelo usuário
+  testando em produção com duas contas Google: `Sidebar` ganhou filtragem por
+  permissão (RN-PERM-009 — item do menu só aparece se a conta tem a
+  permissão habilitada, exceto "Visão Geral"; "Configurações" só para admin),
+  recebendo novas props `permissoes` e `isAdmin` via `Header` ←
+  `app/layout.tsx`; `PermissaoToggle`/`ConfiguracoesPage` corrigidos para
+  listar **todas** as contas (`listarTodasContas`, RN-PERM-008) em vez de só
+  as pendentes, com selo "Aguardando liberação" por conta.

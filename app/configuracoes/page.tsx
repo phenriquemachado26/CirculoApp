@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { listarContasPendentes, atualizarPermissao } from "@/lib/actions/permissoes";
+import { listarTodasContas, atualizarPermissao } from "@/lib/actions/permissoes";
 import { Funcionalidade } from "@/lib/auth/permissoes";
 import RequerLogin from "@/components/RequerLogin";
 import { AlertCircle } from "lucide-react";
@@ -37,12 +37,13 @@ export default async function ConfiguracoesPage() {
     );
   }
 
-  // Admin: listar contas com permissões pendentes
-  let contasPendentes: any[] = [];
+  // Admin: listar TODAS as contas (RN-PERM-008 — sem exceção, não só as
+  // que ainda têm alguma permissão pendente).
+  let contas: any[] = [];
   try {
-    contasPendentes = await listarContasPendentes();
+    contas = await listarTodasContas();
   } catch (err) {
-    console.error("Erro ao listar contas pendentes:", err);
+    console.error("Erro ao listar contas:", err);
   }
 
   return (
@@ -59,19 +60,28 @@ export default async function ConfiguracoesPage() {
         <div className="rounded-lg border border-border bg-card p-6 mb-8">
           <h2 className="text-2xl font-semibold mb-6">Gerenciar Permissões</h2>
 
-          {contasPendentes.length === 0 ? (
+          {contas.length === 0 ? (
             <p className="text-muted-foreground text-center py-8">
-              Nenhuma conta com permissões pendentes.
+              Nenhuma conta cadastrada ainda.
             </p>
           ) : (
             <div className="space-y-6">
-              {contasPendentes.map((conta: any) => (
+              {contas.map((conta: any) => {
+                const pendente = conta.permissoes?.some(
+                  (p: any) => !p.habilitada
+                );
+                return (
                 <div
                   key={conta.id}
                   className="border-t border-border pt-6 first:border-t-0 first:pt-0"
                 >
-                  <div className="mb-4">
+                  <div className="mb-4 flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold text-lg">{conta.email}</h3>
+                    {pendente && (
+                      <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-800 dark:bg-yellow-950 dark:text-yellow-200">
+                        Aguardando liberação
+                      </span>
+                    )}
                     <p className="text-sm text-muted-foreground">
                       ID: {conta.id} • Criado em:{" "}
                       {new Date(conta.criado_em).toLocaleDateString("pt-BR")}
@@ -90,7 +100,8 @@ export default async function ConfiguracoesPage() {
                     ))}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

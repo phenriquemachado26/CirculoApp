@@ -14,26 +14,40 @@ interface SidebarProps {
   mobileOpen: boolean;
   onNavigate: () => void;
   convitesPendentes: number;
+  permissoes: { perfil: boolean; vinculos: boolean; mapa: boolean };
+  isAdmin: boolean;
 }
 
 const ITENS = [
-  { href: "/visao-geral", rotulo: "Visão Geral", icone: LayoutDashboard },
-  { href: "/mapa", rotulo: "Mapa", icone: MapPin },
-  { href: "/pessoas", rotulo: "Pessoas", icone: Users },
-  { href: "/perfil", rotulo: "Perfil", icone: UserRound },
-  { href: "/configuracoes", rotulo: "Configurações", icone: Settings },
+  { href: "/visao-geral", rotulo: "Visão Geral", icone: LayoutDashboard, requer: null },
+  { href: "/mapa", rotulo: "Mapa", icone: MapPin, requer: "mapa" as const },
+  { href: "/pessoas", rotulo: "Pessoas", icone: Users, requer: "vinculos" as const },
+  { href: "/perfil", rotulo: "Perfil", icone: UserRound, requer: "perfil" as const },
+  { href: "/configuracoes", rotulo: "Configurações", icone: Settings, requer: "admin" as const },
 ];
 
 export default function Sidebar({
   mobileOpen,
   onNavigate,
   convitesPendentes,
+  permissoes,
+  isAdmin,
 }: SidebarProps) {
   const pathname = usePathname();
 
+  // RN-PERM-009: não exibir no menu uma funcionalidade sem permissão
+  // habilitada para a conta — a tela ainda existiria via URL direta
+  // (mostrando "aguardando liberação", RN-PERM-005), mas não precisa
+  // aparecer como opção de navegação.
+  const itensVisiveis = ITENS.filter(({ requer }) => {
+    if (requer === null) return true;
+    if (requer === "admin") return isAdmin;
+    return permissoes[requer];
+  });
+
   const conteudo = (
     <nav className="flex flex-col gap-1 p-3">
-      {ITENS.map(({ href, rotulo, icone: Icone }) => {
+      {itensVisiveis.map(({ href, rotulo, icone: Icone }) => {
         const ativo = pathname === href;
         const badge = href === "/pessoas" && convitesPendentes > 0;
         return (

@@ -11,11 +11,17 @@
 Todas derivam o ator da sessão do servidor (nunca de um id enviado pelo
 cliente) e verificam autorização por objeto a cada chamada (RN-PERM-002).
 
-### `listarContasPendentes()` — `lib/actions/permissoes.ts`
+### `listarTodasContas()` — `lib/actions/permissoes.ts`
 
+- Renomeada de `listarContasPendentes()` em 2026-12-26 (correção pós-deploy,
+  RN-PERM-008): a versão antiga filtrava `WHERE p.habilitada = false`, então
+  uma conta totalmente liberada "sumia" do painel admin — contradizendo a
+  regra de que o admin gerencia qualquer conta, sem exceção.
 - Acesso: só `papel = admin`.
-- Retorna: lista paginada de contas com pelo menos uma permissão desligada,
-  para o destaque de pendências do painel admin.
+- Retorna: **todas** as contas que já fizeram login ao menos uma vez, mais
+  recentes primeiro, cada uma com suas permissões. A UI (`ConfiguracoesPage`)
+  mostra um selo "Aguardando liberação" por conta quando alguma permissão
+  ainda está desabilitada, mas não filtra mais a lista.
 - Erro: `403` (como exceção tratada) se quem chama não é admin — checado no
   servidor, não só escondido na UI.
 
@@ -28,7 +34,11 @@ cliente) e verificam autorização por objeto a cada chamada (RN-PERM-002).
   `mapa`) — nunca aceita valor arbitrário do cliente sem checar contra o
   enum do banco.
 - Revogação tem efeito imediato na próxima checagem de permissão (não há
-  cache a invalidar, porque nunca existiu cache — ver ADR-007).
+  cache de dados a invalidar no servidor, porque nunca existiu — ver
+  ADR-007). Desde 2026-12-26 (ADR-014) a action também chama
+  `revalidatePath("/configuracoes", "layout")`, que não é cache de dados —
+  é só o aviso para o Router Cache do **cliente** descartar a versão
+  antiga da página renderizada, para o toggle refletir sem reload manual.
 
 ### `obterPerfil()` — `lib/actions/perfil.ts`
 
@@ -73,10 +83,14 @@ cliente) e verificam autorização por objeto a cada chamada (RN-PERM-002).
 
 - Acesso: qualquer conta autenticada (chamada só a partir do botão "Sair" do
   `Header`).
-- Efeito: `signOut()` do NextAuth. Não aceita nenhum parâmetro do cliente.
-  Extraída em módulo próprio (`"use server"` no topo do arquivo) porque
-  `Header` é um Client Component — uma closure `"use server"` inline não é
-  permitida ali (só dentro de Server Components).
+- Efeito: `signOut({ redirectTo: "/" })` do NextAuth. Não aceita nenhum
+  parâmetro do cliente. Extraída em módulo próprio (`"use server"` no topo
+  do arquivo) porque `Header` é um Client Component — uma closure
+  `"use server"` inline não é permitida ali (só dentro de Server Components).
+  `redirectTo` explícito desde 2026-12-26 (correção pós-deploy): sem ele, o
+  NextAuth redireciona de volta para a página onde "Sair" foi clicado — bug
+  visto pelo usuário (saiu de `/pessoas`, caiu na tela de "Faça login" de
+  `/pessoas`, não na tela inicial).
 
 ### `enviarConvite(email)` — `lib/actions/vinculos.ts`
 
@@ -137,6 +151,16 @@ cliente) e verificam autorização por objeto a cada chamada (RN-PERM-002).
 - `desbloquear`: só remove um bloqueio criado pela própria conta
   (`bloqueador_conta_id = session.user.contaId`, verificado na query).
 - `listarBloqueados`: só contas bloqueadas pela própria conta.
+- Desde 2026-12-26 (ADR-014, correção pós-deploy): `enviarConvite`,
+  `responderConvite`, `solicitarNovamente`, `revogarVinculo`,
+  `bloquearConta` e `desbloquear` chamam
+  `revalidatePath("/pessoas", "layout")` ao final de toda mutação
+  bem-sucedida. Não é cache de dados — é o aviso para o Router Cache do
+  **cliente** descartar a versão antiga de `/pessoas` e do badge de convites
+  pendentes no menu, para os botões (Aceitar/Recusar/Bloquear/Desbloquear)
+  refletirem o resultado sem precisar de reload manual (sintoma reportado
+  pelo usuário: "clico e não acontece nada, mas ao atualizar a página, a
+  ação foi sucesso").
 
 ### `contarConvitesPendentes()` — `lib/actions/vinculos.ts`
 
@@ -175,3 +199,10 @@ sensível nesse log).
   `responderConvite`, `solicitarNovamente`, `listarVinculos`,
   `revogarVinculo`, `bloquearConta`, `desbloquear`, `listarBloqueados` e
   `contarConvitesPendentes`.
+- 2026-12-26 — Correções pós-deploy a partir de bugs reportados pelo usuário
+  em produção: `listarContasPendentes` renomeada para `listarTodasContas`
+  (agora retorna todas as contas, não só as pendentes — RN-PERM-008);
+  `sairAction` passa a usar `signOut({ redirectTo: "/" })`; `atualizarPermissao`
+  e as mutações de `lib/actions/vinculos.ts` passam a chamar
+  `revalidatePath(..., "layout")` ao final de cada mutação bem-sucedida
+  (ADR-014).

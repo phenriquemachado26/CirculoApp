@@ -12,6 +12,12 @@
   (perfil/vínculos/mapa) com `habilitada = false`.
 - Login seguinte: apenas autentica — nunca sobrescreve `papel` nem
   `permissoes` de uma conta existente (RN-AUTH-003).
+- O provedor Google é configurado com `authorization: { params: { prompt:
+  "select_account" } }` (`auth.config.ts`, 2026-12-26) — sem isso, o Google
+  reaproveita a sessão já aberta no navegador e loga direto na última conta
+  usada, sem oferecer o seletor de contas. Importante neste projeto porque é
+  comum uma mesma pessoa ter mais de uma conta Google para testar os dois
+  lados de um vínculo (RN-VINCULO-005).
 
 ## Sessão
 
@@ -76,6 +82,15 @@ botão "Sair" sempre visível, usando a Server Action `sairAction`
 (`lib/actions/auth.ts`, `"use server"` no topo do arquivo) — extraída em
 módulo próprio porque `Header` é Client Component e não pode declarar uma
 closure `"use server"` inline no próprio corpo.
+
+**Correção (2026-12-26, mesmo dia)**: `sairAction` chamava `signOut()` sem
+`redirectTo` — o NextAuth, nesse caso, volta para a URL de onde o logout foi
+disparado. Saindo de dentro de `/pessoas`, por exemplo, o usuário via de
+novo `/pessoas`, só que agora como prompt de login (RN-AUTH-008), em vez da
+tela principal de login (T-01) — confuso, parecia que o logout tinha "ido
+parar no lugar errado". Corrigido com `signOut({ redirectTo: "/" })`: sair
+sempre leva para a tela de login principal, não importa de qual tela o
+botão foi clicado.
 
 ## Administrador inicial
 
@@ -217,3 +232,8 @@ aplicação. Sem isso, o login para de funcionar em produção.
   como habilitadas no banco (self-heal em `obterOuCriarConta` + promoção
   manual), não só bypass em runtime; logout movido para o `Header`,
   acessível de qualquer tela autenticada, via nova Server Action `sairAction`.
+- 2026-12-26 — Correções pós-teste real da Fase 4: Google provider ganhou
+  `prompt: "select_account"` (sem isso, login reaproveitava a última conta
+  Google usada, sem seletor); `sairAction` ganhou `redirectTo: "/"` (sem
+  isso, logout voltava para a URL de origem, mostrando o prompt de login da
+  própria tela em vez da tela principal).

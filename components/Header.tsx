@@ -13,6 +13,7 @@ interface HeaderProps {
   papel: "usuario" | "admin";
   avatarSlug: string | null;
   convitesPendentes: number;
+  permissoes: { perfil: boolean; vinculos: boolean; mapa: boolean };
 }
 
 export default function Header({
@@ -21,6 +22,7 @@ export default function Header({
   papel,
   avatarSlug,
   convitesPendentes,
+  permissoes,
 }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const avatar = obterAvatar(avatarSlug);
@@ -86,6 +88,8 @@ export default function Header({
         mobileOpen={mobileOpen}
         onNavigate={() => setMobileOpen(false)}
         convitesPendentes={convitesPendentes}
+        permissoes={permissoes}
+        isAdmin={papel === "admin"}
       />
     </>
   );

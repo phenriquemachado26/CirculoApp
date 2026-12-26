@@ -3,6 +3,18 @@
 import { auth } from "@/auth";
 import { query, execute } from "@/lib/db";
 import { verificarPermissao } from "@/lib/auth/permissoes";
+import { revalidatePath } from "next/cache";
+
+/**
+ * Sem isto, um clique em aceitar/recusar/bloquear/revogar parece "sem
+ * efeito": a mutação acontece no banco, mas a página só reflete a mudança
+ * num reload manual, porque o Server Action por si só não garante que o
+ * Router Cache do cliente descarte a versão antiga de `/pessoas` nem do
+ * badge de convites pendentes (compartilhado pelo layout raiz).
+ */
+function revalidarTelasDeVinculos(): void {
+  revalidatePath("/pessoas", "layout");
+}
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -157,6 +169,7 @@ export async function enviarConvite(
     [usuario.contaId, email, destinatarioContaId]
   );
 
+  revalidarTelasDeVinculos();
   return { sucesso: true, mensagem: "Convite enviado." };
 }
 
@@ -233,6 +246,7 @@ export async function responderConvite(
     await execute("UPDATE convites SET status = 'recusado' WHERE id = ?", [
       conviteId,
     ]);
+    revalidarTelasDeVinculos();
     return { sucesso: true, mensagem: "Convite recusado." };
   }
 
@@ -277,6 +291,7 @@ export async function responderConvite(
     }
   }
 
+  revalidarTelasDeVinculos();
   return { sucesso: true, mensagem: "Convite aceito. Vocês agora têm um vínculo." };
 }
 
@@ -322,6 +337,7 @@ export async function solicitarNovamente(
     [conviteId]
   );
 
+  revalidarTelasDeVinculos();
   return { sucesso: true, mensagem: "Convite reenviado." };
 }
 
@@ -386,9 +402,11 @@ export async function revogarVinculo(
     [vinculoId, usuario.contaId]
   );
 
-  return resultado.affectedRows > 0
-    ? { sucesso: true, mensagem: "Compartilhamento interrompido." }
-    : { sucesso: false, mensagem: "Vínculo não encontrado." };
+  if (resultado.affectedRows > 0) {
+    revalidarTelasDeVinculos();
+    return { sucesso: true, mensagem: "Compartilhamento interrompido." };
+  }
+  return { sucesso: false, mensagem: "Vínculo não encontrado." };
 }
 
 /**
@@ -457,6 +475,7 @@ export async function bloquearConta(
     [usuario.contaId, contaId, contaId, usuario.contaId]
   );
 
+  revalidarTelasDeVinculos();
   return { sucesso: true, mensagem: "Conta bloqueada." };
 }
 
@@ -479,9 +498,11 @@ export async function desbloquear(
     [bloqueioId, usuario.contaId]
   );
 
-  return resultado.affectedRows > 0
-    ? { sucesso: true, mensagem: "Conta desbloqueada." }
-    : { sucesso: false, mensagem: "Bloqueio não encontrado." };
+  if (resultado.affectedRows > 0) {
+    revalidarTelasDeVinculos();
+    return { sucesso: true, mensagem: "Conta desbloqueada." };
+  }
+  return { sucesso: false, mensagem: "Bloqueio não encontrado." };
 }
 
 /**

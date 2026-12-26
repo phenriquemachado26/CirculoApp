@@ -10,6 +10,10 @@ vi.mock("@/auth", () => ({
   auth: vi.fn(),
 }));
 
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+}));
+
 import * as db from "@/lib/db";
 import { auth } from "@/auth";
 import {
