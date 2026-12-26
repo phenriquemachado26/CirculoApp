@@ -342,6 +342,36 @@ para referência futura (sugestões não aplicadas nesta tarefa):**
    consistente padronizar com try/catch + mensagem genérica como já é feito
    em `atualizarPermissao`/`atualizarPerfil` (escrita).
 
+## Bug visto em produção logo após o deploy da navegação lateral (2026-12-26)
+
+O usuário testou o deploy real e mandou duas capturas de tela: a home sem
+sessão (correta, só a tela de login) e, depois de logar, `/` mostrando o
+`Header`/`Sidebar` novos **por cima** da mesma tela de marca/login de antes
+("Bem-vindo(a) de volta!" + cartão "Conectado como" + botão Sair), com o
+logo CírculoApp aparecendo duas vezes (uma no Header, outra no painel de
+marca da home) — relatado como "algo está errado, essa não deve existir".
+
+**Causa**: eu tinha decidido deliberadamente, ao migrar para o app-shell
+(ADR-012), deixar `app/page.tsx` renderizar normalmente para quem já tem
+sessão, só que agora envolto pelo novo Header/Sidebar — registrei isso no
+plano como decisão consciente ("`/` mantida como está... não decidido pelo
+usuário redirecionar"). Na prática, isso ficou visualmente quebrado e
+redundante assim que a Visão Geral passou a existir: a home autenticada não
+tinha mais razão de ser uma tela própria, já que tudo que ela mostrava
+(email, papel, sair) já está no `Header` em qualquer rota.
+
+**Correção**: `app/page.tsx` agora chama `redirect("/visao-geral")` (do
+`next/navigation`) logo no início da função, antes de qualquer render,
+quando há sessão — e o branch JSX antigo ("Bem-vindo(a) de volta") foi
+removido por completo (ficaria morto/inacessível).
+
+**Lição**: quando uma decisão de design fica marcada como "não decidida pelo
+usuário, mantida por precaução" num plano, e a mudança em volta dela (aqui,
+o app-shell global) muda o contexto o suficiente para tornar essa decisão
+obsoleta, vale a pena resolver proativamente em vez de esperar o usuário
+notar em produção — o indício já estava nos meus próprios comentários do
+plano.
+
 ## Aprendizados do fluxo multiagente
 
 - Na revisão da Fase 1, o subagente Tester reportou `REJECTED` (lint, typecheck,
@@ -406,3 +436,6 @@ suficiente para a outra ferramenta retomar sem perder contexto.
   pedido do usuário no catálogo de avatares interpretado e registrado;
   observações não bloqueantes do Validator/Security Specialist registradas
   como sugestões futuras.
+- 2026-12-26 — Bug visto em produção logo após o deploy: `/` mostrava a
+  tela de marca/login duplicada dentro do novo shell para quem já estava
+  logado; corrigido com `redirect("/visao-geral")` em `app/page.tsx`.

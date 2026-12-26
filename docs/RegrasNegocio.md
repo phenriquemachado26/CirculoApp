@@ -90,11 +90,15 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
 
 ## Telas (T-NN)
 
-- **T-01 — Página inicial (Fase 1)** `confirmada` — Visitante em desktop/mobile
-  vê página responsiva, identificação do produto e entrada "Entrar com Google"
-  sinalizada como indisponível nesta fase (login real só na Fase 2). Rota
-  inexistente mostra erro amigável com retorno à home. Não simular autenticação
-  real.
+- **T-01 — Página inicial (Fase 1)** `confirmada` (ajustada em 2026-12-26) —
+  Visitante sem sessão vê página responsiva de login em duas colunas,
+  identificação do produto e "Entrar com Google". Conta já autenticada que
+  acessa `/` é redirecionada para `/visao-geral` (T-06) — depois que o
+  app-shell (Header+Sidebar, ADR-012) passou a existir, não fazia sentido
+  mostrar de novo a tela de marca/login (agora dentro do shell, duplicando o
+  logo e escondendo o menu) só para repetir informação (email/papel) que já
+  aparece no `Header` em qualquer tela. Rota inexistente mostra erro amigável
+  com retorno à home. Não simular autenticação real.
 - **T-02 — Mapa (shell, Fase 1→3)** `confirmada` — Sem sessão: `RequerLogin`
   (RN-AUTH-008). Com sessão e sem permissão: aviso de aguardando liberação
   (RN-PERM-005). Com permissão: shell ainda demonstrativo — mapa real e dados
@@ -223,3 +227,8 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   nome da conta Google como padrão); RN-PERM-007 adicionada (permissões do
   admin persistidas como habilitadas, não só bypass em runtime); T-06 (Visão
   Geral) e T-05 atualizadas; E-PERFIL atualizada (avatar_slug AV01-AV15).
+- 2026-12-26 — Correção pós-deploy: usuário reportou que, depois de logar, a
+  home (`/`) mostrava a tela de marca/login novamente, só que agora dentro
+  do novo shell (Header+Sidebar duplicando o logo) — visualmente quebrado e
+  redundante com a Visão Geral recém-criada. T-01 ajustada: conta
+  autenticada em `/` é redirecionada para `/visao-geral`.

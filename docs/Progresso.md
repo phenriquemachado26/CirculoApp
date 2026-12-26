@@ -169,6 +169,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Incidente: primeiro login real em produção falhou em cascata (3 variáveis de ambiente erradas: `AUTH_URL`, `MYSQL_USER`/`MYSQL_HOST`, `MYSQL_DATABASE` — todas copiadas do `.env.local`, que usa placeholders de propósito) | Diagnosticado via log real do Node.js no hPanel (pedido ao usuário); cada variável corrigida uma a uma no painel da Hostinger pelo usuário. Login funcionou no final (conta `phenriquemachado26@gmail.com`, já `papel: admin`) |
 | 2026-12-26 | Bug de UX descoberto no primeiro login real: `Header` ficava oculto em toda a rota `/`, inclusive para quem já estava autenticado — home virava beco sem saída (sem cabeçalho e sem a antiga grade de links, já removida) | Corrigido: `Header` ganhou prop `temSessao` (calculada em `layout.tsx` via `auth()`); só se esconde em `/` quando NÃO há sessão. lint/typecheck/test (17/17)/build reverificados |
 | 2026-12-26 | Navegação lateral (Sidebar), header de identidade, catálogo de 15 avatares familiares, permissões do admin persistidas (RN-PERM-007), dashboard Visão Geral (T-06) | Implementado diretamente por mim; lint/typecheck/test (23/23)/build reverificados; CSS novo confirmado compilado (`npm start` + inspeção do CSS gerado). Validator: APPROVED de primeira. Security Specialist: APPROVED de primeira (observação não bloqueante: leituras novas sem try/catch, mesmo padrão pré-existente de `obterPerfil`). Commit `04a175a` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` |
+| 2026-12-26 | Bug visto pelo usuário no deploy real: logar e acessar `/` mostrava de novo a tela de marca/login (agora duplicando o logo do novo `Header`/`Sidebar` em volta) | Corrigido: `app/page.tsx` redireciona (`redirect("/visao-geral")`) conta autenticada, removido o branch antigo "Bem-vindo(a) de volta"/Sair (já coberto pelo `Header`). lint/typecheck/test/build reverificados |
 
 ## Histórico
 
@@ -197,3 +198,6 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   catálogo de avatares revisado (15 papéis familiares); permissões do admin
   persistidas (RN-PERM-007); dashboard `/visao-geral` novo (T-06);
   documentação sincronizada nos 11 documentos de governança.
+- 2026-12-26 — Correção pós-deploy: `/` passa a redirecionar conta
+  autenticada para `/visao-geral`, eliminando a tela de marca/login
+  duplicada que aparecia dentro do novo shell.

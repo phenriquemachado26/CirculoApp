@@ -345,6 +345,12 @@ os tokens de cor já definidos em `app/globals.css` (nenhuma cor nova):
 ```
 
 O `Header` não é renderizado nesta rota (ver componente `Header` acima).
+**Só visitante sem sessão chega a ver esta tela** — conta autenticada que
+acessa `/` é redirecionada (`redirect("/visao-geral")`, Server Component) na
+mesma função da página, antes de qualquer render; a correção veio de um
+problema real visto em produção: sem o redirect, o usuário logado via o
+`Header`/`Sidebar` do shell em volta desta mesma tela de marca/login,
+duplicando o logo e mostrando informação já disponível no `Header`.
 
 ### 7. Visão Geral (app/visao-geral/page.tsx) — T-06
 
@@ -430,3 +436,10 @@ Testado com https://webaim.org/resources/contrastchecker/
   padrão de layout das páginas trocado de `<main>` próprio + `max-w-2xl`/
   `py-16` para `<div>` + `max-w-4xl`/`py-8` (menos espaço lateral, sem `<main>`
   aninhado dentro do novo `<main>` único de `layout.tsx`).
+- 2026-12-26 — Correção pós-deploy: `app/page.tsx` (T-01) passa a
+  redirecionar (`redirect("/visao-geral")`) conta já autenticada que acessa
+  `/`, em vez de renderizar de novo a tela de marca/login dentro do shell —
+  bug visto pelo usuário em produção (logo duplicado, tela redundante com a
+  Visão Geral). Branch autenticado antigo (cartão "Bem-vindo(a) de volta" +
+  Sair) removido de `app/page.tsx`, já coberto pelo `Header` em qualquer
+  tela.

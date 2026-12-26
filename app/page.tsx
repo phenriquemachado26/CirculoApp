@@ -1,8 +1,16 @@
-import { MapPin, LogOut } from "lucide-react";
-import { auth, signOut, signIn } from "@/auth";
+import { MapPin } from "lucide-react";
+import { redirect } from "next/navigation";
+import { auth, signIn } from "@/auth";
 
 export default async function Home() {
   const session = await auth();
+
+  // Logado não vê mais a tela de login/marketing — vai direto para o
+  // dashboard, que já tem o shell (Header+Sidebar) com tudo que a home
+  // autenticada mostrava antes (identidade, papel, sair).
+  if (session?.user) {
+    redirect("/visao-geral");
+  }
 
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
@@ -38,69 +46,29 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Painel de autenticação */}
+      {/* Painel de autenticação — só visitante sem sessão chega aqui */}
       <section className="flex flex-col items-center justify-center bg-background px-4 py-16 sm:py-24">
         <div className="w-full max-w-sm space-y-8">
-          {session && session.user ? (
-            <>
-              <div>
-                <h2 className="text-2xl font-bold">Bem-vindo(a) de volta!</h2>
-                <p className="mt-1 text-muted-foreground">
-                  Você está conectado ao seu Círculo.
-                </p>
-              </div>
+          <div>
+            <h2 className="text-2xl font-bold">Bem-vindo(a)!</h2>
+            <p className="mt-1 text-muted-foreground">
+              Entre para acessar seu Círculo.
+            </p>
+          </div>
 
-              <div className="rounded-lg border border-accent/30 bg-accent/10 p-4">
-                <p className="mb-2 text-sm text-muted-foreground">
-                  Conectado como:
-                </p>
-                <p className="font-semibold text-foreground">
-                  {session.user.email}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Papel: <span className="font-medium">{session.user.papel}</span>
-                </p>
-              </div>
-
-              <form
-                action={async () => {
-                  "use server";
-                  await signOut();
-                }}
-              >
-                <button
-                  type="submit"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-destructive/80 px-6 py-3 font-semibold text-white transition-colors hover:bg-destructive"
-                >
-                  <LogOut className="h-4 w-4" />
-                  Sair
-                </button>
-              </form>
-            </>
-          ) : (
-            <>
-              <div>
-                <h2 className="text-2xl font-bold">Bem-vindo(a)!</h2>
-                <p className="mt-1 text-muted-foreground">
-                  Entre para acessar seu Círculo.
-                </p>
-              </div>
-
-              <form
-                action={async () => {
-                  "use server";
-                  await signIn("google");
-                }}
-              >
-                <button
-                  type="submit"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 py-3 font-semibold text-white transition-colors hover:bg-accent/90"
-                >
-                  Entrar com Google
-                </button>
-              </form>
-            </>
-          )}
+          <form
+            action={async () => {
+              "use server";
+              await signIn("google");
+            }}
+          >
+            <button
+              type="submit"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 py-3 font-semibold text-white transition-colors hover:bg-accent/90"
+            >
+              Entrar com Google
+            </button>
+          </form>
         </div>
       </section>
     </div>

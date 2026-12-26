@@ -31,6 +31,9 @@ Visitante → acessa /visao-geral, /mapa, /pessoas, /perfil ou /configuracoes
           diretamente pela URL → RequerLogin (RN-AUTH-008), sem nenhum
           cabeçalho/menu lateral em volta (ADR-012: shell só aparece com sessão)
 Visitante → rota inexistente → 404 (T-01) → volta para Home
+Conta autenticada → acessa / → redirect("/visao-geral") (T-01 ajustada,
+          2026-12-26) — não mostra mais a tela de marca/login para quem já
+          está logado
 ```
 
 ## Fluxo de navegação (usuário autenticado, a partir de ADR-012)
@@ -84,3 +87,6 @@ nas Fases 4/5. Perfil (dados da própria conta) já é real desde a Fase 3.
   redesenhada como tela de login em duas colunas.
 - 2026-12-26 — ADR-012: navegação pós-login migrada para menu lateral
   (Sidebar) + header de identidade; nova rota `/visao-geral` (T-06, dashboard).
+- 2026-12-26 — Correção pós-deploy: `/` passa a redirecionar conta
+  autenticada para `/visao-geral`, em vez de mostrar a tela de marca/login
+  de novo dentro do shell.
