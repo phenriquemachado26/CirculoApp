@@ -460,6 +460,17 @@ nenhum lugar. Os três casos foram adicionados.
   não presumir histórico anterior.
 - Nenhum remote Git configurado ainda — não tentar `git push` sem perguntar
   primeiro para onde.
+- **phpMyAdmin da Hostinger rejeita `CHECK (...)` sem nome** (editor de SQL
+  acusou "caractere inesperado não pode ser usado como nome de coluna" nas
+  linhas de `CHECK` de `db/migrations/003-vinculos.sql`, antes mesmo de
+  rodar contra o banco) — provavelmente o linter client-side do próprio
+  phpMyAdmin (CodeMirror), não o MySQL/MariaDB do servidor em si, mas como
+  nenhuma migração deste projeto roda localmente contra o banco real
+  (ver "Infraestrutura real confirmada"), o único jeito de validar uma
+  migração nova é colar no editor do phpMyAdmin — então esse linter conta
+  como gate real. **Lição**: sempre nomear constraints de `CHECK` nas
+  migrações deste projeto (`CONSTRAINT nome CHECK (...)`, nunca `CHECK (...)`
+  solto), mesmo quando o nome não é estritamente necessário para a lógica.
 
 ## Continuidade entre ferramentas (Claude Code ↔ Codex)
 
@@ -498,3 +509,7 @@ suficiente para a outra ferramenta retomar sem perder contexto.
   destino existia); Validator pediu testes de caminho feliz de bloqueio e,
   principalmente, de regressão para a direcionalidade de `listarVinculos`
   (RN-VINCULO-001) — ambos adicionados.
+- 2026-12-26 — Correção pós-push: usuário reportou 5 erros ao colar
+  `003-vinculos.sql` no editor SQL do phpMyAdmin, todos nas linhas de
+  `CHECK (...)` sem nome; corrigido nomeando as três constraints
+  (`CONSTRAINT chk_... CHECK (...)`).

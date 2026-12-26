@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS convites (
   UNIQUE KEY uq_solicitante_destinatario (solicitante_conta_id, destinatario_email),
   FOREIGN KEY (solicitante_conta_id) REFERENCES contas(id) ON DELETE CASCADE,
   FOREIGN KEY (destinatario_conta_id) REFERENCES contas(id) ON DELETE CASCADE,
-  CHECK (destinatario_conta_id IS NULL OR destinatario_conta_id <> solicitante_conta_id),
+  CONSTRAINT chk_convites_destinatario_diferente
+    CHECK (destinatario_conta_id IS NULL OR destinatario_conta_id <> solicitante_conta_id),
   INDEX idx_destinatario_email (destinatario_email),
   INDEX idx_destinatario_conta_status (destinatario_conta_id, status),
   INDEX idx_solicitante_status (solicitante_conta_id, status)
@@ -29,7 +30,7 @@ CREATE TABLE IF NOT EXISTS vinculos (
   UNIQUE KEY uq_sharer_observer (sharer_conta_id, observer_conta_id),
   FOREIGN KEY (sharer_conta_id) REFERENCES contas(id) ON DELETE CASCADE,
   FOREIGN KEY (observer_conta_id) REFERENCES contas(id) ON DELETE CASCADE,
-  CHECK (sharer_conta_id <> observer_conta_id),
+  CONSTRAINT chk_vinculos_sharer_diferente CHECK (sharer_conta_id <> observer_conta_id),
   INDEX idx_sharer_ativo (sharer_conta_id, ativo),
   INDEX idx_observer_ativo (observer_conta_id, ativo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -42,7 +43,7 @@ CREATE TABLE IF NOT EXISTS bloqueios (
   UNIQUE KEY uq_bloqueador_bloqueado (bloqueador_conta_id, bloqueado_conta_id),
   FOREIGN KEY (bloqueador_conta_id) REFERENCES contas(id) ON DELETE CASCADE,
   FOREIGN KEY (bloqueado_conta_id) REFERENCES contas(id) ON DELETE CASCADE,
-  CHECK (bloqueador_conta_id <> bloqueado_conta_id),
+  CONSTRAINT chk_bloqueios_bloqueador_diferente CHECK (bloqueador_conta_id <> bloqueado_conta_id),
   INDEX idx_bloqueador (bloqueador_conta_id),
   INDEX idx_bloqueado (bloqueado_conta_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
