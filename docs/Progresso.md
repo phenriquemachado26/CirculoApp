@@ -263,17 +263,13 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   confirmado funcionando, conta já aparece com `papel: admin` na sessão
   (promoção já havia sido feita por via própria do usuário, sem precisar
   de ação adicional nesta tarefa).
-- **Fase 4**: aplicar `db/migrations/003-vinculos.sql` contra o MySQL de
-  produção da Hostinger (via phpMyAdmin, mesmo processo das migrações 001/
-  002) — **status incerto**: o usuário relatou um vínculo real criado com
-  sucesso entre duas contas em produção nesta mesma sessão, o que sugere
-  que a migração já foi aplicada (sem as tabelas, `/pessoas` erraria por
-  completo) — mas isso nunca foi confirmado explicitamente; confirmar com
-  o usuário antes de assumir resolvido.
-- **Fase 5**: aplicar `db/migrations/004-localizacao.sql` contra o MySQL de
-  produção da Hostinger (via phpMyAdmin, mesmo processo das migrações
-  anteriores) — **pendente**, bloqueia só o funcionamento real de `/mapa`
-  em produção, não o push/deploy do código em si.
+- ~~**Fase 4**: aplicar `db/migrations/003-vinculos.sql` contra o MySQL de
+  produção da Hostinger.~~ **Resolvido (confirmado pelo usuário em
+  2026-12-26)**: migração aplicada em produção.
+- ~~**Fase 5**: aplicar `db/migrations/004-localizacao.sql` contra o MySQL
+  de produção da Hostinger.~~ **Resolvido (confirmado pelo usuário em
+  2026-12-26)**: migração aplicada em produção; `/mapa` já pode funcionar
+  de verdade lá.
 
 ## Pendências técnicas (baixa prioridade, não bloqueiam a Fase 2)
 
@@ -323,6 +319,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Configurações: busca por email + accordion (RN-PERM-010); alterar papel usuario/admin pela interface foi recusado pelo usuário via `AskUserQuestion` (mantém RN-AUTH-007) | Novo `components/configuracoes/ListaContasPermissoes.tsx`; 5 testes novos, 53/53 no total; lint/typecheck/test/build reverificados; documentação sincronizada. Commit `74b12f0` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`753da9c..74b12f0`) — dispara deploy real na Hostinger (ADR-010) |
 | 2026-12-26 | Fase 5 — Mapa (só web): schema de localização, Server Actions com autorização por objeto, tela real com Leaflet/OpenStreetMap e polling | Decisões de arquitetura confirmadas via `AskUserQuestion` antes de implementar (ADR-016). Implementado diretamente por mim: `db/migrations/004-localizacao.sql`, `lib/actions/localizacao.ts`, `app/mapa/page.tsx` reescrita, `components/mapa/` (CompartilharLocalizacao, MapaVinculosClient/MapaVinculos). 8 testes novos, 61/61 no total. lint/typecheck/test/build reverificados (build confirma mitigação de SSR do Leaflet). Teste visual real (login Google + GPS) não possível localmente. Commit `333f124` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`992921c..333f124`) — dispara deploy real na Hostinger (ADR-010) |
 | 2026-12-26 | Fase 6 — escopo decidido (só Android, distribuição manual via WhatsApp, sem loja) + estrutura `releases/android/<versão>/` criada | Em resposta à pergunta do usuário sobre testar com usuários reais sem loja; `.apk` fora do Git (`.gitignore`), `README.txt` por versão como changelog simples; só `V01.0` criada (placeholder, app nativo ainda não implementado); commit `2f9f857` |
+| 2026-12-26 | Usuário confirmou: migrações `003-vinculos.sql` e `004-localizacao.sql` já aplicadas em produção | Pendências removidas de `docs/Infraestrutura.md` e `docs/Progresso.md` (backlog); `/mapa` e `/pessoas` já têm as tabelas necessárias em produção |
 
 ## Histórico
 
@@ -378,3 +375,5 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   não implementado); requisito de atualização in-place (sem desinstalar a
   versão anterior) documentado: mesmo `package`, mesma assinatura/keystore
   EAS e `versionCode` sempre crescente.
+- 2026-12-26 — Confirmado pelo usuário: migrações `003-vinculos.sql` e
+  `004-localizacao.sql` já aplicadas em produção; pendências removidas.

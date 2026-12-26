@@ -94,15 +94,13 @@ em `.env.local` (nunca versionado).
   `vinculos`, `bloqueios`. Constraints `CHECK` nomeadas explicitamente
   (`CONSTRAINT chk_... CHECK (...)`), nunca soltas — o editor SQL do
   phpMyAdmin rejeita `CHECK (...)` sem nome (ver `docs/Memoria.md`).
-  **Pendência**: confirmar com o usuário se já foi aplicada em produção.
+  **Aplicada em produção (confirmado pelo usuário em 2026-12-26)**.
 - Migração da Fase 5: `db/migrations/004-localizacao.sql` — tabela
   `localizacoes` (uma linha por conta `conta_id` PK/FK, `latitude`,
   `longitude`, `precisao` opcional, `atualizado_em`). Ausência de linha =
   conta não está compartilhando localização agora (RN-MAPA-001/004).
-  **Ainda não aplicada em produção** — precisa ser colada no editor SQL do
-  phpMyAdmin do hPanel, mesmo processo das migrações 001-003, antes de
-  `/mapa` funcionar de verdade em produção (sem a tabela, as Server Actions
-  de `lib/actions/localizacao.ts` falhariam em runtime).
+  **Aplicada em produção (confirmado pelo usuário em 2026-12-26)** — `/mapa`
+  já pode funcionar de verdade em produção.
 
 ## Provisionamento do administrador inicial
 
@@ -235,3 +233,6 @@ Detalhe completo em `releases/android/README.md`.
 - 2026-12-26 — Fase 6: decisão de distribuição só Android via APK
   (`releases/android/`), sem submissão a loja por enquanto; `.apk` fora do
   Git, `README.txt` por versão como changelog simples.
+- 2026-12-26 — Confirmado pelo usuário: migrações `003-vinculos.sql` e
+  `004-localizacao.sql` já aplicadas em produção (removida a pendência de
+  confirmação registrada anteriormente).
