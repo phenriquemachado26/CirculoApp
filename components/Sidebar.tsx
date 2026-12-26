@@ -13,6 +13,7 @@ import {
 interface SidebarProps {
   mobileOpen: boolean;
   onNavigate: () => void;
+  convitesPendentes: number;
 }
 
 const ITENS = [
@@ -23,13 +24,18 @@ const ITENS = [
   { href: "/configuracoes", rotulo: "Configurações", icone: Settings },
 ];
 
-export default function Sidebar({ mobileOpen, onNavigate }: SidebarProps) {
+export default function Sidebar({
+  mobileOpen,
+  onNavigate,
+  convitesPendentes,
+}: SidebarProps) {
   const pathname = usePathname();
 
   const conteudo = (
     <nav className="flex flex-col gap-1 p-3">
       {ITENS.map(({ href, rotulo, icone: Icone }) => {
         const ativo = pathname === href;
+        const badge = href === "/pessoas" && convitesPendentes > 0;
         return (
           <Link
             key={href}
@@ -43,7 +49,15 @@ export default function Sidebar({ mobileOpen, onNavigate }: SidebarProps) {
             }`}
           >
             <Icone className="h-5 w-5 shrink-0" aria-hidden="true" />
-            {rotulo}
+            <span className="flex-1">{rotulo}</span>
+            {badge && (
+              <span
+                aria-label={`${convitesPendentes} convites pendentes`}
+                className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold text-white"
+              >
+                {convitesPendentes}
+              </span>
+            )}
           </Link>
         );
       })}

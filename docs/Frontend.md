@@ -77,6 +77,7 @@ interface HeaderProps {
   email: string;
   papel: "usuario" | "admin";
   avatarSlug: string | null;
+  convitesPendentes: number; // Fase 4 — repassado ao Sidebar (badge de "Pessoas")
 }
 ```
 
@@ -85,15 +86,19 @@ interface HeaderProps {
 import Header from "@/components/Header";
 import { auth } from "@/auth";
 import { obterPerfil } from "@/lib/actions/perfil";
+import { contarConvitesPendentes } from "@/lib/actions/vinculos";
 // No layout.tsx (Server Component)
 const session = await auth();
-const perfil = session?.user ? await obterPerfil() : null;
+const [perfil, convitesPendentes] = session?.user
+  ? await Promise.all([obterPerfil(), contarConvitesPendentes()])
+  : [null, 0];
 {session?.user && (
   <Header
     nome={perfil?.nome_exibicao || perfil?.apelido || session.user.name || session.user.email || "Conta"}
     email={session.user.email ?? ""}
     papel={session.user.papel}
     avatarSlug={perfil?.avatar_slug ?? null}
+    convitesPendentes={convitesPendentes}
   />
 )}
 ```
@@ -114,12 +119,17 @@ Mapa, Pessoas, Perfil, Configurações), renderizado por dentro de `Header`
 - Self-contained: não gerencia sozinho o estado de abertura (isso é do
   `Header`, que é quem tem o botão hamburger), mas toda a apresentação do
   menu (desktop vs. mobile) é decidida dentro do próprio componente
+- Badge (Fase 4): quando `convitesPendentes > 0`, mostra um indicador
+  numérico arredondado ao lado do rótulo "Pessoas" (único item com badge);
+  rótulo do link passa a ficar em `<span className="flex-1">` para o badge
+  poder ficar alinhado ao final da linha
 
 **Props:**
 ```ts
 interface SidebarProps {
   mobileOpen: boolean;
   onNavigate: () => void;
+  convitesPendentes: number; // Fase 4 — badge ao lado de "Pessoas"
 }
 ```
 
@@ -199,6 +209,11 @@ individual de uma permissão (perfil/vínculos/mapa) de uma conta pendente.
 - Autorização de admin já verificada antes, na própria `ConfiguracoesPage`
   (`session.user.papel !== "admin"`), e novamente no servidor dentro da Server
   Action (defesa em profundidade)
+- Layout interno (2026-12-26): mudou de linha horizontal
+  (`flex items-center justify-between`) para cartão vertical
+  (`flex flex-col gap-2`, botão de largura total no final), para caber bem
+  dentro do novo grid `sm:grid-cols-3` de permissões por conta em
+  `ConfiguracoesPage` (antes era uma lista empilhada `space-y-3`)
 
 **Props:**
 ```ts
@@ -261,6 +276,10 @@ nome de exibição, apelido e avatar, todos opcionais (RN-PERFIL-001 a 005).
   (RN-PERFIL-006) — calculado em `app/perfil/page.tsx`, não no componente
 - Mensagem de sucesso (ícone `CheckCircle2`) e erro geral (`erroGeral`)
   distintos dos erros por campo
+- Organização de campos (2026-12-26): "Nome de exibição" e "Apelido" lado a
+  lado em `grid gap-6 sm:grid-cols-2` (antes empilhados em blocos de largura
+  cheia); grid do seletor de avatar ajustado para `grid-cols-3 gap-3
+  sm:grid-cols-5` (melhor quebra em mobile com o catálogo de 15 opções)
 
 **Props:**
 ```ts
@@ -283,6 +302,42 @@ import PerfilForm from "@/components/PerfilForm";
   valoresIniciais={{ nomeExibicao: perfil?.nome_exibicao ?? null, apelido: perfil?.apelido ?? null, avatarSlug: perfil?.avatar_slug ?? null }}
 />
 ```
+
+### 8. `ConviteForm` (components/pessoas/ConviteForm.tsx)
+
+**Propósito:** Formulário de convite por email (Fase 4, RN-VINCULO-005) — único
+ponto interativo da tela de Pessoas que precisa de feedback inline sem
+recarregar a página (os demais botões da tela usam Server Actions inline,
+como `PermissaoToggle`).
+
+**Features:**
+- Client Component, mesmo padrão de `useTransition` + resultado estruturado
+  `{sucesso, mensagem}` já usado por `PerfilForm`
+- Campo de email controlado, `type="email"`, limpa o campo após sucesso
+- Mensagem de erro/sucesso exibida abaixo do campo (`text-destructive` /
+  `text-accent`)
+
+**Props:** nenhuma (usa `enviarConvite` de `lib/actions/vinculos.ts`
+diretamente; ator sempre vem da sessão do servidor).
+
+### 9. Pessoas Vinculadas (app/pessoas/page.tsx) — T-03
+
+**Propósito:** Tela real de vínculos (Fase 4), substituindo o shell
+demonstrativo anterior.
+
+**Conteúdo:**
+- Cartão "Convidar alguém" com `ConviteForm`
+- Grid `lg:grid-cols-2` com quatro cartões: convites recebidos (aceitar/
+  recusar), convites enviados (status + solicitar novamente), "Quem me vê"
+  (com revogar) e "Quem eu vejo"
+- Cartão "Contas bloqueadas" (desbloquear) abaixo do grid
+- Todos os botões de ação (aceitar, recusar, solicitar novamente, revogar,
+  bloquear, desbloquear) são `<form action={async () => { "use server"; ... }}>`
+  inline, mesmo padrão já estabelecido por `PermissaoToggle` — decisão
+  deliberada de manter consistência com o padrão existente em vez de criar
+  um novo mecanismo de exibição de erro por botão
+
+**Acesso:** sem sessão → `RequerLogin`; sem permissão `vinculos` → `AvisoAguardandoLiberacao`; com permissão → tela completa.
 
 ## Layouts e padrões
 

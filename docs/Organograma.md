@@ -11,13 +11,15 @@ CirculoApp/
 │   ├── not-found.tsx         # Erro 404 amigável (T-01)
 │   ├── visao-geral/          # RequerLogin → dashboard com indicadores reais (T-06)
 │   ├── mapa/                 # RequerLogin → aviso → shell (T-02)
-│   ├── pessoas/               # RequerLogin → aviso → shell (T-03)
+│   ├── pessoas/               # RequerLogin → aviso → tela real de vínculos (T-03, Fase 4)
 │   ├── perfil/                # RequerLogin → aviso → PerfilForm real (T-04)
 │   └── configuracoes/         # RequerLogin → restrito (não-admin) → painel (T-05)
 ├── components/                # RequerLogin, PerfilForm, Header (identidade+logout), Sidebar (menu lateral), etc.
+│   └── pessoas/ConviteForm.tsx # formulário de convite por email (Client Component, Fase 4)
 ├── lib/perfil/avatares.ts     # catálogo fixo de 15 avatares familiares (AV01-AV15)
 ├── lib/actions/auth.ts        # Server Action de logout (sairAction), para o Header client
 ├── lib/actions/dashboard.ts   # obterResumoConta — dados reais para a Visão Geral
+├── lib/actions/vinculos.ts    # convites, vínculos direcionais, bloqueio (Fase 4)
 ├── mobile/                    # scaffold Expo (vazio nesta fase — ADR-002)
 ├── docs/                      # governança documental (este diretório)
 └── .claude/plans/             # planos de execução por tarefa
@@ -78,6 +80,37 @@ Admin inicial: NUNCA criado pelo login. Só por
 Nenhuma rota lê localização ou vínculo de terceiros nesta fase — isso começa
 nas Fases 4/5. Perfil (dados da própria conta) já é real desde a Fase 3.
 
+## Fluxo de vínculos (Fase 4, RN-VINCULO-005/006/007)
+
+```text
+Pessoa A (/pessoas) → insere email de B → enviarConvite()
+   ├── email sem conta ainda → convite pendente fica associado só ao email
+   └── email já é conta → convite pendente associado à conta de B
+
+B loga (agora ou depois) → resolverConvitesPendentes() liga o convite à
+   conta de B pelo email, dentro de obterOuCriarConta (todo login)
+
+B acessa /pessoas → vê o convite pendente de A
+   ├── Recusa → status=recusado; A pode "solicitar novamente"
+   └── Aceita → responderConvite(aceitar=true)
+         ├── cria vinculos(sharer=B, observer=A) → A já vê localização de B
+         └── se não existe vinculo(sharer=A, observer=B) ativo:
+               cria automaticamente convites(tipo=solicitacao_reciproca,
+               solicitante=B, destinatario=A) → aparece para A em /pessoas
+                  ├── A aceita → cria vinculos(sharer=A, observer=B) → mútuo
+                  └── A recusa/ignora → B pode "solicitar novamente"
+
+Qualquer uma das partes → bloquearConta(outraConta)
+   → desativa vinculos nos dois sentidos + recusa convites pendentes entre
+     as duas + impede novos convites/solicitações enquanto durar — tudo
+     silenciosamente (RN-VINCULO-004 estendida ao bloqueio)
+   → desbloquear() apenas remove a restrição, não recria vínculos antigos
+
+Sidebar mostra contagem de convites pendentes ao lado de "Pessoas"
+   (contarConvitesPendentes, notificação só in-app — sem email/push nesta
+   fase); Visão Geral (T-06) mostra card "Pessoas Vinculadas" com o resumo.
+```
+
 ## Histórico
 
 - 2026-12-25 — Criação do documento na Fase 1.
@@ -90,3 +123,7 @@ nas Fases 4/5. Perfil (dados da própria conta) já é real desde a Fase 3.
 - 2026-12-26 — Correção pós-deploy: `/` passa a redirecionar conta
   autenticada para `/visao-geral`, em vez de mostrar a tela de marca/login
   de novo dentro do shell.
+- 2026-12-26 — Fase 4: `/pessoas` deixa de ser shell e passa a ser a tela
+  real de vínculos; novo fluxo de convite/aceite/reciprocidade/bloqueio
+  documentado; Sidebar ganha contagem de convites pendentes; Visão Geral
+  ganha card "Pessoas Vinculadas".

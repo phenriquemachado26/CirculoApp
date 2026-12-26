@@ -372,6 +372,58 @@ obsoleta, vale a pena resolver proativamente em vez de esperar o usuário
 notar em produção — o indício já estava nos meus próprios comentários do
 plano.
 
+## Fase 4 — Vínculos: desenho confirmado via AskUserQuestion, correção pós-revisão de segurança
+
+O pedido original ("fase 4 de vínculos") era de alto risco de ambiguidade —
+o que significa "aceitar" um convite, se vira mútuo automaticamente ou exige
+dois passos, se há envio de código. Em vez de assumir, usei
+`AskUserQuestion`; o usuário respondeu em texto livre, mais detalhado que
+qualquer opção oferecida, e essa resposta virou a especificação literal:
+convite por email funciona mesmo antes de a conta existir; aceitar cria o
+vínculo numa direção e dispara AUTOMATICAMENTE uma solicitação recíproca
+perguntando à outra parte se também quer compartilhar; sem código; priorizar
+performance (resolvido com `Promise.all` nas listagens e um `UNIQUE KEY`
+que torna "solicitar novamente" um `UPDATE` idempotente em vez de duplicar
+linha). **Lição reforçada**: em domínio de privacidade central do projeto,
+perguntar e aceitar a resposta livre do usuário como spec final rende um
+desenho mais preciso do que qualquer conjunto de opções que eu poderia ter
+adivinhado.
+
+**Modelagem**: uma única tabela `convites`, diferenciada por `tipo`
+(`convite` manual vs. `solicitacao_reciproca` automática), porque as duas
+compartilham a mesma semântica de idempotência de reenvio. Anti-enumeração
+(RN-VINCULO-004) estendida por decisão própria ao estado de bloqueio —
+registrado como tal no plano, não como pedido explícito.
+
+**Correção pós-revisão de segurança (achado real, não falso-positivo)**: o
+Security Specialist (subagente Sonnet independente) encontrou que
+`enviarConvite` vazava, de forma pontual mas real, se o email de destino já
+tinha conta/vínculo ativo — a mensagem de retorno era diferente ("Vocês já
+têm esse vínculo." em vez de "Convite enviado.") e o número de consultas ao
+banco também variava entre os ramos "email sem conta" e "email com conta".
+Isso violava a letra da própria RN-VINCULO-004 ("nem mensagem, nem tempo,
+nem side-effect pode revelar"). **Lição**: anti-enumeração não é só "mesma
+mensagem de erro" — também é "mesmo número/forma de operações de banco" em
+todos os ramos, porque a diferença de trabalho realizado é, em si, um canal
+observável (timing). Corrigido unificando a mensagem de sucesso sempre para
+"Convite enviado." e usando uma conta-sentinela (`0`, que nunca corresponde
+a um ID real) para que as consultas de bloqueio/vínculo sempre rodem com a
+mesma forma, exista ou não a conta de destino. Teste de regressão adicionado
+comparando mensagem e contagem de chamadas entre os três cenários (sem
+conta, com conta sem vínculo, com conta e vínculo ativo) — sem esse tipo de
+teste, uma reintrodução futura do mesmo bug (ex.: um `if` adicionado "só
+para um caso especial") passaria despercebida pela suíte.
+
+O Validator (também Sonnet, independente) rejeitou na mesma rodada por
+lacunas de teste, não de lógica: faltava cobrir o caminho feliz de
+`bloquearConta`/`desbloquear` e, mais importante, um teste de regressão
+para a direcionalidade de `listarVinculos` (que "vejo" vem da query filtrada
+por `observer_conta_id` e "meVeem" por `sharer_conta_id`) — apontou
+corretamente que essa é a regra não-negociável do projeto (RN-VINCULO-001) e
+que, sem teste, uma troca futura das duas queries (erro fácil de
+copiar/colar invertido) quebraria a privacidade direcional sem acusar em
+nenhum lugar. Os três casos foram adicionados.
+
 ## Aprendizados do fluxo multiagente
 
 - Na revisão da Fase 1, o subagente Tester reportou `REJECTED` (lint, typecheck,
@@ -439,3 +491,10 @@ suficiente para a outra ferramenta retomar sem perder contexto.
 - 2026-12-26 — Bug visto em produção logo após o deploy: `/` mostrava a
   tela de marca/login duplicada dentro do novo shell para quem já estava
   logado; corrigido com `redirect("/visao-geral")` em `app/page.tsx`.
+- 2026-12-26 — Fase 4 (Vínculos): desenho confirmado via `AskUserQuestion`
+  (convite por email, reciprocidade automática, sem código); anti-
+  enumeração em `enviarConvite` corrigida após achado real do Security
+  Specialist (mensagem e contagem de consultas variavam conforme a conta de
+  destino existia); Validator pediu testes de caminho feliz de bloqueio e,
+  principalmente, de regressão para a direcionalidade de `listarVinculos`
+  (RN-VINCULO-001) — ambos adicionados.

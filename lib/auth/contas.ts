@@ -31,6 +31,23 @@ async function garantirPermissoesAdmin(contaId: number): Promise<void> {
 }
 
 /**
+ * Resolve convites de vínculo que ainda não tinham conta associada ao
+ * email do destinatário — roda em todo login, idempotente (RN-VINCULO-004:
+ * convite por email funciona mesmo antes de a conta existir).
+ */
+async function resolverConvitesPendentes(
+  contaId: number,
+  email: string
+): Promise<void> {
+  await execute(
+    `UPDATE convites
+     SET destinatario_conta_id = ?
+     WHERE LOWER(destinatario_email) = LOWER(?) AND destinatario_conta_id IS NULL`,
+    [contaId, email]
+  );
+}
+
+/**
  * Obtém ou cria uma conta de forma idempotente.
  *
  * RN-AUTH-004: Se email_verificado for falso, lança erro sem tocar no banco.
@@ -65,6 +82,7 @@ export async function obterOuCriarConta({
     if (conta.papel === "admin") {
       await garantirPermissoesAdmin(conta.id);
     }
+    await resolverConvitesPendentes(conta.id, conta.email);
     return conta;
   }
 
@@ -121,6 +139,8 @@ export async function obterOuCriarConta({
       console.error(`Erro ao inserir permissão ${funcionalidade}:`, err);
     }
   }
+
+  await resolverConvitesPendentes(contaCriada.id, contaCriada.email);
 
   return contaCriada;
 }

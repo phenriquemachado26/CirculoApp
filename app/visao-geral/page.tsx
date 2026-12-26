@@ -1,10 +1,21 @@
+import Link from "next/link";
 import RequerLogin from "@/components/RequerLogin";
 import { auth } from "@/auth";
 import { listarPermissoes, type Funcionalidade } from "@/lib/auth/permissoes";
 import { obterPerfil } from "@/lib/actions/perfil";
 import { obterResumoConta } from "@/lib/actions/dashboard";
 import { obterEstatisticasSistema } from "@/lib/actions/permissoes";
-import { CheckCircle2, Clock, Users2, ShieldCheck, Hourglass } from "lucide-react";
+import { listarVinculos, contarConvitesPendentes } from "@/lib/actions/vinculos";
+import {
+  CheckCircle2,
+  Clock,
+  Users2,
+  ShieldCheck,
+  Hourglass,
+  Eye,
+  EyeOff,
+  Mail,
+} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -22,11 +33,14 @@ export default async function VisaoGeralPage() {
     return <RequerLogin funcionalidade="Visão Geral" />;
   }
 
-  const [conta, permissoes, perfil] = await Promise.all([
-    obterResumoConta(),
-    listarPermissoes(session.user.contaId),
-    obterPerfil(),
-  ]);
+  const [conta, permissoes, perfil, vinculos, convitesPendentes] =
+    await Promise.all([
+      obterResumoConta(),
+      listarPermissoes(session.user.contaId),
+      obterPerfil(),
+      listarVinculos(),
+      contarConvitesPendentes(),
+    ]);
 
   const perfilPreenchido = Boolean(
     perfil?.nome_exibicao || perfil?.apelido || perfil?.avatar_slug
@@ -36,8 +50,8 @@ export default async function VisaoGeralPage() {
     session.user.papel === "admin" ? await obterEstatisticasSistema() : null;
 
   return (
-    <div className="px-4 py-8 sm:px-6">
-      <div className="mx-auto max-w-4xl space-y-8">
+    <div className="px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-5xl space-y-8">
         <div>
           <h1 className="text-3xl font-bold mb-2">Visão Geral</h1>
           <p className="text-muted-foreground">
@@ -114,6 +128,46 @@ export default async function VisaoGeralPage() {
               </>
             )}
           </div>
+        </div>
+
+        {/* Vínculos */}
+        <div className="rounded-lg border border-border bg-card p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xl font-semibold">Pessoas Vinculadas</h2>
+            <Link
+              href="/pessoas"
+              className="text-sm font-medium text-accent hover:underline"
+            >
+              Ver tudo
+            </Link>
+          </div>
+          <dl className="grid gap-4 sm:grid-cols-3">
+            <div className="flex items-center gap-3">
+              <Mail className="h-6 w-6 text-accent" />
+              <div>
+                <dt className="text-sm text-muted-foreground">
+                  Convites pendentes
+                </dt>
+                <dd className="text-lg font-semibold">{convitesPendentes}</dd>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <Eye className="h-6 w-6 text-accent" />
+              <div>
+                <dt className="text-sm text-muted-foreground">Quem me vê</dt>
+                <dd className="text-lg font-semibold">
+                  {vinculos.meVeem.length}
+                </dd>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <EyeOff className="h-6 w-6 text-accent" />
+              <div>
+                <dt className="text-sm text-muted-foreground">Quem eu vejo</dt>
+                <dd className="text-lg font-semibold">{vinculos.vejo.length}</dd>
+              </div>
+            </div>
+          </dl>
         </div>
 
         {/* Indicadores do sistema (admin) */}

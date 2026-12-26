@@ -184,12 +184,56 @@ mostrem um estado honesto — sem essa persistência, a Visão Geral listaria as
 permissões do próprio admin como "aguardando liberação" mesmo ele tendo
 acesso de fato, o que seria uma informação simulada/incorreta na tela.
 
+### ADR-013 — Fase 4: tabela `convites` única (tipo `convite`/`solicitacao_reciproca`) + anti-enumeração estendida ao bloqueio
+
+Decisão de modelagem (2026-12-26), a partir do fluxo detalhado que o usuário
+descreveu via `AskUserQuestion`: uma única tabela `convites` serve tanto o
+convite manual por email quanto a "solicitação recíproca" automática gerada
+ao aceitar um convite (RN-VINCULO-005), diferenciados por uma coluna `tipo`.
+Motivo: as duas situações compartilham exatamente a mesma semântica de
+idempotência — "solicitar novamente" é sempre um `UPDATE` para `status =
+'pendente'` sobre a mesma chave única `(solicitante_conta_id,
+destinatario_email)`, nunca uma linha nova — então separar em duas tabelas
+duplicaria essa lógica sem ganho.
+
+Consequência de segurança: a garantia de anti-enumeração já exigida pela
+RN-VINCULO-004 ("não revelar se um email já tem conta") foi estendida, por
+decisão própria durante a implementação, ao estado de bloqueio — quando
+existe um `bloqueio` entre duas contas, `enviarConvite`/`solicitarNovamente`/
+`responderConvite` devolvem a mesma resposta de sucesso aparente que
+devolveriam em qualquer outro caso, sem persistir nenhuma mutação, para que
+nenhuma das duas pontas consiga inferir que foi bloqueada a partir do
+comportamento observável do sistema.
+
+Três tabelas novas (`db/migrations/003-vinculos.sql`): `convites`, `vinculos`
+(direcional: `sharer_conta_id` compartilha, `observer_conta_id` vê;
+`ativo=false` preserva histórico ao revogar em vez de apagar a linha) e
+`bloqueios`. Todas usam `CHECK` no MySQL (8.0.16+) para impedir linhas
+auto-referenciadas (`sharer <> observer` etc.) também no nível do banco, além
+da validação na aplicação.
+
+Escopo explicitamente fora desta entrega (decisões transparentes, não
+pedidas e reversíveis com baixo custo se o usuário discordar): apelido/avatar
+por vínculo (RN-VINCULO-003) e expiração de convite. "Desbloquear" foi
+incluído por simetria/segurança, também sem pedido explícito — ver
+RN-VINCULO-006.
+
+**Correção pós-revisão (2026-12-26)**: o Security Specialist encontrou que
+`enviarConvite` quebrava parcialmente a anti-enumeração — quando o email já
+correspondia a uma conta com vínculo ativo na direção observada, a função
+devolvia uma mensagem diferente ("Vocês já têm esse vínculo.") e executava
+menos consultas do que o ramo "email sem conta". Corrigido unificando a
+mensagem de sucesso e sempre executando a mesma sequência de consultas
+(usando uma conta-sentinela `0`, que nunca corresponde a um ID real, quando
+o email não tem conta) — ver RN-VINCULO-004 atualizada.
+
 ## Camadas
 
 - **Apresentação**: `app/` (Next.js App Router), componentes em `components/`.
 - **Regras de negócio**: `lib/` (Server Actions e validações) — a partir da
   Fase 2: `lib/auth/` (idempotência de conta, checagem de permissão),
-  `lib/actions/permissoes.ts`.
+  `lib/actions/permissoes.ts`; a partir da Fase 4: `lib/actions/vinculos.ts`
+  (convites, vínculos direcionais, bloqueio).
 - **Persistência**: MySQL via `mysql2/promise`, pool em `lib/db.ts` — a partir
   da Fase 2.
 - **Integrações externas**: Google OAuth (Fase 2), biometria/WebAuthn (Fase 2/6),
@@ -212,3 +256,7 @@ acesso de fato, o que seria uma informação simulada/incorreta na tela.
 - 2026-12-26 — ADR-012: navegação pós-login migrada para menu lateral fixo +
   header de identidade; `app/layout.tsx` decide o shell por sessão, não por
   rota; logout extraído para Server Action própria (`lib/actions/auth.ts`).
+- 2026-12-26 — ADR-013: Fase 4 (Vínculos) — tabela `convites` única para
+  convite manual e solicitação recíproca automática; anti-enumeração
+  estendida ao bloqueio; três tabelas novas em
+  `db/migrations/003-vinculos.sql`.

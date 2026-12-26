@@ -40,7 +40,8 @@ describe("obterOuCriarConta — self-heal de permissões do admin (RN-PERM-007)"
       emailVerificado: true,
     });
 
-    expect(mockExecute).toHaveBeenCalledTimes(3);
+    // 3 inserts de permissoes + 1 resolução de convites pendentes (RN-VINCULO-004).
+    expect(mockExecute).toHaveBeenCalledTimes(4);
     for (const funcionalidade of ["perfil", "vinculos", "mapa"]) {
       expect(mockExecute).toHaveBeenCalledWith(
         expect.stringContaining("INSERT INTO permissoes"),
@@ -53,6 +54,7 @@ describe("obterOuCriarConta — self-heal de permissões do admin (RN-PERM-007)"
     const mockQuery = vi.spyOn(db, "query");
     const mockExecute = vi.spyOn(db, "execute");
     mockQuery.mockResolvedValueOnce([contaMock({ papel: "usuario" })] as never);
+    mockExecute.mockResolvedValue({ affectedRows: 0 } as never);
 
     await obterOuCriarConta({
       googleSub: "sub-123",
@@ -60,7 +62,12 @@ describe("obterOuCriarConta — self-heal de permissões do admin (RN-PERM-007)"
       emailVerificado: true,
     });
 
-    expect(mockExecute).not.toHaveBeenCalled();
+    // Nenhum insert de permissoes — só a resolução de convites pendentes
+    // (RN-VINCULO-004), que roda para qualquer conta, admin ou não.
+    expect(mockExecute).not.toHaveBeenCalledWith(
+      expect.stringContaining("INSERT INTO permissoes"),
+      expect.anything()
+    );
   });
 
   it("deve rejeitar email não verificado sem consultar o banco (RN-AUTH-004)", async () => {

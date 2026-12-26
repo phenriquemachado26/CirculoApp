@@ -93,6 +93,30 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   `app/configuracoes/page.tsx` padronizadas para os tokens do design system;
   padding lateral reduzido em todas as páginas pós-login. 13 novos testes
   (`tests/unit/contas.test.ts`, `tests/unit/permissoes-acao.test.ts`).
+- **Fase 4 (Vínculos) + melhorias de UI (2026-12-26)**: **concluída**,
+  Validator e Security Specialist aprovaram após 1 rodada de correção cada
+  (Validator: faltavam testes de caminho feliz de bloqueio/desbloqueio e de
+  direcionalidade de `listarVinculos`; Security Specialist: `enviarConvite`
+  vazava parcialmente se o email já tinha conta/vínculo via mensagem e
+  contagem de consultas diferentes — ambos corrigidos, testes/lint/
+  typecheck/build reverificados). Implementada diretamente por mim. Escopo:
+  migração `db/migrations/003-vinculos.sql` (`convites`, `vinculos`,
+  `bloqueios`); módulo `lib/actions/vinculos.ts` completo (convite por
+  email mesmo antes de a conta existir, aceite/recusa, reciprocidade
+  automática, revogação, bloqueio/desbloqueio, contagem para badge);
+  `lib/auth/contas.ts` ganhou `resolverConvitesPendentes` (roda em todo
+  login); `app/pessoas/page.tsx` reescrita (shell → tela real); novo
+  `components/pessoas/ConviteForm.tsx`; Sidebar/Header/layout ganharam badge
+  de convites pendentes; Visão Geral ganhou card "Pessoas Vinculadas".
+  Melhorias de UI pedidas junto: espaçamento lateral reduzido/padrão
+  ampliado (`px-4 py-6 sm:px-6 lg:px-8`, `max-w-5xl`/`max-w-6xl` nas telas
+  com lista, `max-w-3xl` no Perfil) e campos reorganizados em grid
+  (nome/apelido do Perfil lado a lado; permissões de `Configuracoes` em
+  `sm:grid-cols-3`). 20 novos testes (`tests/unit/vinculos.test.ts`) +
+  ajuste de 2 testes pré-existentes (`tests/unit/contas.test.ts`, que
+  passaram a esperar a chamada extra de `resolverConvitesPendentes`).
+  Documentação sincronizada nos 11 documentos de governança (RN-VINCULO-005
+  a 008, ADR-013, E-CONVITE/E-VINCULO/E-BLOQUEIO).
 
 ## Backlog (próximos passos, nesta ordem)
 
@@ -104,8 +128,11 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
    nativo.
 3. ~~Fase 3 — Perfil e personalização: campos opcionais, 10 avatares,
    acessibilidade.~~ **Concluída (2026-12-26)**.
-4. Fase 4 — Vínculos: convites, consentimento direcional, notificações,
-   bloqueio, revogação, testes A/B/C; + telas nativas de convite/pessoas.
+4. ~~Fase 4 — Vínculos: convites, consentimento direcional, notificações,
+   bloqueio, revogação.~~ **Concluída (2026-12-26)**, notificação só in-app
+   (sem email/push) e apelido/avatar por vínculo fora de escopo. Telas
+   nativas de convite/pessoas seguem pendentes (app `mobile/` ainda scaffold
+   vazio).
 5. Fase 5 — Mapa: schema de localização, API com autorização por objeto,
    atualização em tempo real; + permissões de localização em segundo plano no
    app nativo, fila de envio offline, testes em dispositivo físico.
@@ -129,6 +156,12 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   confirmado funcionando, conta já aparece com `papel: admin` na sessão
   (promoção já havia sido feita por via própria do usuário, sem precisar
   de ação adicional nesta tarefa).
+- **Fase 4**: aplicar `db/migrations/003-vinculos.sql` contra o MySQL de
+  produção da Hostinger (via phpMyAdmin, mesmo processo das migrações 001/
+  002) — **pendente**, bloqueia só o funcionamento real da Fase 4 em
+  produção, não o push/deploy do código em si (sem as tabelas, as Server
+  Actions de `lib/actions/vinculos.ts` falhariam em runtime ao tentar
+  consultar `convites`/`vinculos`/`bloqueios`).
 
 ## Pendências técnicas (baixa prioridade, não bloqueiam a Fase 2)
 
@@ -170,6 +203,8 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Bug de UX descoberto no primeiro login real: `Header` ficava oculto em toda a rota `/`, inclusive para quem já estava autenticado — home virava beco sem saída (sem cabeçalho e sem a antiga grade de links, já removida) | Corrigido: `Header` ganhou prop `temSessao` (calculada em `layout.tsx` via `auth()`); só se esconde em `/` quando NÃO há sessão. lint/typecheck/test (17/17)/build reverificados |
 | 2026-12-26 | Navegação lateral (Sidebar), header de identidade, catálogo de 15 avatares familiares, permissões do admin persistidas (RN-PERM-007), dashboard Visão Geral (T-06) | Implementado diretamente por mim; lint/typecheck/test (23/23)/build reverificados; CSS novo confirmado compilado (`npm start` + inspeção do CSS gerado). Validator: APPROVED de primeira. Security Specialist: APPROVED de primeira (observação não bloqueante: leituras novas sem try/catch, mesmo padrão pré-existente de `obterPerfil`). Commit `04a175a` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` |
 | 2026-12-26 | Bug visto pelo usuário no deploy real: logar e acessar `/` mostrava de novo a tela de marca/login (agora duplicando o logo do novo `Header`/`Sidebar` em volta) | Corrigido: `app/page.tsx` redireciona (`redirect("/visao-geral")`) conta autenticada, removido o branch antigo "Bem-vindo(a) de volta"/Sair (já coberto pelo `Header`). lint/typecheck/test/build reverificados. Commit `039eb11` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` |
+| 2026-12-26 | Fase 4 — Vínculos (convites, aceite direcional, reciprocidade automática, bloqueio/desbloqueio, revogação, badge de pendências) + melhorias de UI (espaçamento lateral, organização de campos) | Fluxo de negócio detalhado pelo usuário via `AskUserQuestion` antes de implementar. Implementado diretamente por mim: migração `003-vinculos.sql`, `lib/actions/vinculos.ts`, `lib/auth/contas.ts` (`resolverConvitesPendentes`), `app/pessoas/page.tsx` reescrita, `ConviteForm`, badge na Sidebar/Header/Visão Geral, reorganização de espaçamento/grid em Mapa/Perfil/Configurações/Visão Geral. 20 testes novos + 2 ajustados. lint/typecheck/test (43/43)/build verificados |
+| 2026-12-26 | Fase 4 — Validator e Security Specialist independentes (subagentes Sonnet) | Validator: REJECTED (sem teste de caminho feliz de `bloquearConta`/`desbloquear` nem de direcionalidade de `listarVinculos`) → `tests/unit/vinculos.test.ts` ganhou os 3 casos faltantes. Security Specialist: REJECTED severidade média (`enviarConvite` vazava, por mensagem e por contagem de consultas diferentes, se o email já tinha conta/vínculo ativo — violação pontual de RN-VINCULO-004) → mensagem de sucesso unificada e consultas equalizadas entre os ramos (sentinela de conta inexistente), com teste de regressão comparando os três cenários. lint/typecheck/test (43/43)/build reverificados após cada correção |
 
 ## Histórico
 
@@ -201,3 +236,8 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 - 2026-12-26 — Correção pós-deploy: `/` passa a redirecionar conta
   autenticada para `/visao-geral`, eliminando a tela de marca/login
   duplicada que aparecia dentro do novo shell.
+- 2026-12-26 — Fase 4 (Vínculos) implementada e corrigida após revisão:
+  convite por email, aceite/recusa, reciprocidade automática, bloqueio/
+  desbloqueio, revogação, badge de pendências; espaçamento lateral e
+  organização de campos revisados em todas as telas pós-login; correção de
+  anti-enumeração em `enviarConvite` após achado do Security Specialist.

@@ -62,48 +62,50 @@ export default function PerfilForm({ valoresIniciais, email }: PerfilFormProps) 
         </p>
       </div>
 
-      <div>
-        <label htmlFor="nomeExibicao" className="block font-medium mb-2">
-          Nome de exibição
-        </label>
-        <input
-          id="nomeExibicao"
-          type="text"
-          value={nomeExibicao}
-          onChange={(e) => setNomeExibicao(e.target.value)}
-          maxLength={100}
-          placeholder="Opcional"
-          aria-invalid={Boolean(erros.nomeExibicao)}
-          aria-describedby={erros.nomeExibicao ? "nomeExibicao-erro" : undefined}
-          className="w-full rounded-lg border border-input bg-background px-4 py-2 outline-none focus-visible:outline-2 focus-visible:outline-accent"
-        />
-        {erros.nomeExibicao && (
-          <p id="nomeExibicao-erro" className="text-sm text-destructive mt-1">
-            {erros.nomeExibicao}
-          </p>
-        )}
-      </div>
+      <div className="grid gap-6 sm:grid-cols-2">
+        <div>
+          <label htmlFor="nomeExibicao" className="block font-medium mb-2">
+            Nome de exibição
+          </label>
+          <input
+            id="nomeExibicao"
+            type="text"
+            value={nomeExibicao}
+            onChange={(e) => setNomeExibicao(e.target.value)}
+            maxLength={100}
+            placeholder="Opcional"
+            aria-invalid={Boolean(erros.nomeExibicao)}
+            aria-describedby={erros.nomeExibicao ? "nomeExibicao-erro" : undefined}
+            className="w-full rounded-lg border border-input bg-background px-4 py-2 outline-none focus-visible:outline-2 focus-visible:outline-accent"
+          />
+          {erros.nomeExibicao && (
+            <p id="nomeExibicao-erro" className="text-sm text-destructive mt-1">
+              {erros.nomeExibicao}
+            </p>
+          )}
+        </div>
 
-      <div>
-        <label htmlFor="apelido" className="block font-medium mb-2">
-          Apelido
-        </label>
-        <input
-          id="apelido"
-          type="text"
-          value={apelido}
-          onChange={(e) => setApelido(e.target.value)}
-          maxLength={50}
-          placeholder="Opcional"
-          aria-invalid={Boolean(erros.apelido)}
-          aria-describedby={erros.apelido ? "apelido-erro" : undefined}
-          className="w-full rounded-lg border border-input bg-background px-4 py-2 outline-none focus-visible:outline-2 focus-visible:outline-accent"
-        />
-        {erros.apelido && (
-          <p id="apelido-erro" className="text-sm text-destructive mt-1">
-            {erros.apelido}
-          </p>
-        )}
+        <div>
+          <label htmlFor="apelido" className="block font-medium mb-2">
+            Apelido
+          </label>
+          <input
+            id="apelido"
+            type="text"
+            value={apelido}
+            onChange={(e) => setApelido(e.target.value)}
+            maxLength={50}
+            placeholder="Opcional"
+            aria-invalid={Boolean(erros.apelido)}
+            aria-describedby={erros.apelido ? "apelido-erro" : undefined}
+            className="w-full rounded-lg border border-input bg-background px-4 py-2 outline-none focus-visible:outline-2 focus-visible:outline-accent"
+          />
+          {erros.apelido && (
+            <p id="apelido-erro" className="text-sm text-destructive mt-1">
+              {erros.apelido}
+            </p>
+          )}
+        </div>
       </div>
 
       <div>
@@ -111,7 +113,7 @@ export default function PerfilForm({ valoresIniciais, email }: PerfilFormProps) 
         <div
           role="radiogroup"
           aria-label="Escolher avatar"
-          className="grid grid-cols-5 gap-3"
+          className="grid grid-cols-3 gap-3 sm:grid-cols-5"
         >
           {AVATARES.map(({ slug, rotulo, icone: Icone }) => {
             const selecionado = avatarSlug === slug;

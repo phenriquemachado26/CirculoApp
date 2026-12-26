@@ -53,6 +53,23 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   afeta outras contas nem concede papel admin a ninguém — só persiste o estado
   de uma conta que já é admin. Rastreabilidade: `lib/auth/contas.ts`
   (`garantirPermissoesAdmin`) + `tests/unit/contas.test.ts`.
+- **RN-PERM-008** `confirmada` (2026-12-26, confirmação explícita do usuário
+  durante a Fase 4) — Administrador gerencia acesso (habilitar/desabilitar a
+  permissão "vínculos"/"mapa"/"perfil") de **qualquer conta, sem exceção**
+  (`atualizarPermissao`, já existente desde a Fase 2). Isso é estritamente
+  diferente de ter acesso ao vínculo em si: habilitar a permissão "vínculos"
+  de uma conta só permite que ELA use a tela de Pessoas para convidar/
+  aceitar — nunca cria, por si só, nenhum vínculo nem concede ao admin (ou a
+  qualquer terceiro) visibilidade sobre a localização de ninguém. Ver
+  localização só é possível através de um vínculo direcional real, criado
+  pelo fluxo de convite/aceite entre as duas partes envolvidas
+  (RN-VINCULO-001/005); administrador não pode criar, aceitar ou autorizar
+  vínculo em nome de outra conta (RN-PRIV-002). Formaliza, com as palavras do
+  usuário, a distinção que RN-PERM-006/RN-PRIV-002 já implicavam.
+  Rastreabilidade: `lib/actions/permissoes.ts` (`atualizarPermissao` —
+  gerencia só a tabela `permissoes`), `lib/actions/vinculos.ts` (nenhuma
+  função aceita bypass de papel admin para criar vínculo em nome de
+  terceiro).
 
 ## Vínculos e consentimento (RN-VINCULO)
 
@@ -64,9 +81,53 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   inferir o vínculo B-C por nenhuma via (mapa, convites, notificações, API).
 - **RN-VINCULO-003** `confirmada` — Apelido e avatar que A atribui a B são
   personalização privada de A; nunca revelados ou alterados por B ou C.
-- **RN-VINCULO-004** `confirmada` — Convite duplicado, para si mesmo, expirado ou
+- **RN-VINCULO-004** `confirmada` (reforçada em 2026-12-26, Fase 4, pós-revisão
+  do Security Specialist) — Convite duplicado, para si mesmo, expirado ou
   destinado a outra identidade é rejeitado ou tratado idempotentemente, sem
-  vazar dados (ex.: não revelar se um email já possui conta).
+  vazar dados (ex.: não revelar se um email já possui conta). A garantia
+  cobre explicitamente três canais, não só a mensagem: `enviarConvite` devolve
+  sempre a mesma mensagem de sucesso ("Convite enviado.") e executa o mesmo
+  número de operações de banco, exista ou não conta para o email, e exista ou
+  não vínculo prévio ativo entre as contas — nenhum desses estados é
+  observável pela resposta. Rastreabilidade: `lib/actions/vinculos.ts`
+  (`enviarConvite`), `tests/unit/vinculos.test.ts` ("devolve a mesma mensagem
+  e o mesmo número de operações de banco...").
+- **RN-VINCULO-005** `confirmada` (Fase 4, 2026-12-26) — Convite por email
+  funciona mesmo antes de a conta existir: o convite fica pendente associado
+  ao email; quando uma conta loga com esse email (agora ou depois), o convite
+  passa a aparecer para ela em "Pessoas". A pessoa convidada aceita ou
+  recusa. Aceitar cria o vínculo direcional (quem convidou passa a ver a
+  localização de quem aceitou) e dispara automaticamente uma "solicitação
+  recíproca" perguntando à pessoa que convidou se ela também quer
+  compartilhar sua localização com quem aceitou — se aceitar, o vínculo vira
+  mútuo; se recusar ou não responder, a pessoa que aceitou primeiro pode
+  clicar em "solicitar novamente" para repetir o pedido recíproco. Recusar o
+  convite original não cria vínculo nenhum; quem convidou pode solicitar
+  novamente. Sem envio de código e sem expiração de convite nesta fase. Não
+  há notificação por email/push nesta fase — apenas indicador dentro do
+  próprio app (contagem de pendências na navegação). Rastreabilidade:
+  `lib/actions/vinculos.ts` (`enviarConvite`, `responderConvite`,
+  `solicitarNovamente`), `lib/auth/contas.ts` (`resolverConvitesPendentes`),
+  `tests/unit/vinculos.test.ts`.
+- **RN-VINCULO-006** `confirmada` (Fase 4, 2026-12-26) — Qualquer uma das
+  partes pode bloquear a outra. Bloquear desativa imediatamente qualquer
+  vínculo existente nos dois sentidos e marca como recusado qualquer convite
+  pendente entre as duas contas; impede novos convites/solicitações entre
+  elas enquanto o bloqueio existir — tudo isso silenciosamente, sem revelar a
+  quem está do outro lado que foi bloqueado (mesma lógica anti-enumeração da
+  RN-VINCULO-004, estendida ao bloqueio). Desbloquear (também disponível,
+  decisão `⚠ inferida` — não foi pedido explicitamente, incluído por simetria
+  de segurança/reversibilidade) apenas remove a restrição; não recria
+  vínculos ou convites anteriores automaticamente. Rastreabilidade:
+  `lib/actions/vinculos.ts` (`bloquearConta`, `desbloquear`,
+  `existeBloqueioEntre`), `tests/unit/vinculos.test.ts`.
+- **RN-VINCULO-007** `confirmada` (Fase 4, 2026-12-26) — Quem compartilha a
+  localização (`sharer`) pode revogar o vínculo a qualquer momento,
+  interrompendo o compartilhamento apenas naquela direção (RN-MAPA-001); quem
+  observa (`observer`) não pode revogar em nome do outro, só deixar de ver
+  (o vínculo correspondente à própria direção, se existir, permanece sob
+  controle de quem compartilha nela). Rastreabilidade: `lib/actions/vinculos.ts`
+  (`revogarVinculo`).
 
 ## Mapa e localização (RN-MAPA)
 
@@ -103,10 +164,14 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   (RN-AUTH-008). Com sessão e sem permissão: aviso de aguardando liberação
   (RN-PERM-005). Com permissão: shell ainda demonstrativo — mapa real e dados
   de localização entram na Fase 5.
-- **T-03 — Pessoas vinculadas (shell, Fase 1→3)** `confirmada` — Sem sessão:
+- **T-03 — Pessoas vinculadas (Fase 4, funcional)** `confirmada` — Sem sessão:
   `RequerLogin`. Com sessão e sem permissão: aviso de aguardando liberação.
-  Com permissão: shell ainda demonstrativo — lista real de vínculos e convite
-  funcional entram nas Fases 2–4 de vínculos (ainda não implementadas).
+  Com permissão: tela real com formulário de convite por email
+  (`ConviteForm`), lista de convites recebidos (aceitar/recusar), convites
+  enviados (status + solicitar novamente), "quem me vê" (com opção de
+  revogar), "quem eu vejo" e contas bloqueadas (com opção de desbloquear).
+  Ver RN-VINCULO-005/006/007. Rastreabilidade: `app/pessoas/page.tsx`,
+  `lib/actions/vinculos.ts`.
 - **T-04 — Meu perfil (Fase 3, funcional)** `confirmada` — Sem sessão:
   `RequerLogin`. Com sessão e sem permissão: aviso de aguardando liberação.
   Com permissão: formulário real (`PerfilForm`) — nome de exibição, apelido e
@@ -125,7 +190,9 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   liberação) e se o perfil já foi preenchido. Para admin, também contagens
   agregadas do sistema (total de contas, total com permissão pendente, total
   de admins) — nunca dados individuais de outras contas. É a rota para onde o
-  ícone/logo "CírculoApp" do cabeçalho sempre aponta.
+  ícone/logo "CírculoApp" do cabeçalho sempre aponta. Desde a Fase 4, mostra
+  também um card "Pessoas Vinculadas" com convites pendentes, quem me vê e
+  quem eu vejo (contagens da própria conta, com link para T-03).
 
 ## Entidades (E-NOME)
 
@@ -144,9 +211,35 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   não restringe os valores (coluna é `VARCHAR`/string livre validada na
   aplicação); `AV01-AV15` é imposto por `lib/actions/perfil.ts` contra
   `AVATAR_SLUGS` de `lib/perfil/avatares.ts`. Ver `db/migrations/002-perfis.sql`.
-- `E-CONVITE`, `E-CONSENTIMENTO_DIRECIONAL`, `E-PERSONALIZACAO`,
-  `E-LOCALIZACAO_ATUAL`, `E-NOTIFICACAO`, `E-CREDENCIAL_WEBAUTHN` — ainda
-  `a definir`, schema entra nas Fases 4 a 6.
+- **E-CONVITE** `confirmada` (Fase 4) — `convites(id, solicitante_conta_id
+  FK→contas.id, destinatario_email, destinatario_conta_id FK→contas.id NULL,
+  tipo enum[convite,solicitacao_reciproca], status
+  enum[pendente,aceito,recusado], criado_em, atualizado_em)`. Chave única
+  `(solicitante_conta_id, destinatario_email)` — "solicitar novamente" é um
+  UPDATE idempotente para `pendente`, nunca uma linha duplicada. `tipo`
+  diferencia o convite manual da solicitação recíproca automática
+  (RN-VINCULO-005); ambos reaproveitam a mesma tabela e as mesmas regras de
+  idempotência. Ver `db/migrations/003-vinculos.sql`.
+- **E-VINCULO** `confirmada` (Fase 4) — `vinculos(id, sharer_conta_id
+  FK→contas.id, observer_conta_id FK→contas.id, ativo, criado_em,
+  atualizado_em)`. Direcional: `sharer` compartilha, `observer` vê. Chave
+  única `(sharer_conta_id, observer_conta_id)`; `ativo=false` preserva
+  histórico em vez de apagar a linha ao revogar (RN-VINCULO-007,
+  RN-MAPA-001). Ver `db/migrations/003-vinculos.sql`.
+- **E-BLOQUEIO** `confirmada` (Fase 4) — `bloqueios(id, bloqueador_conta_id
+  FK→contas.id, bloqueado_conta_id FK→contas.id, criado_em)`. Chave única
+  `(bloqueador_conta_id, bloqueado_conta_id)` (RN-VINCULO-006). Ver
+  `db/migrations/003-vinculos.sql`.
+- `E-CONSENTIMENTO_DIRECIONAL`, `E-PERSONALIZACAO` — cobertas por E-VINCULO
+  (o próprio booleano direcional já expressa o consentimento; apelido/avatar
+  por vínculo, RN-VINCULO-003, segue fora de escopo nesta entrega — pessoas
+  são exibidas pelo próprio `perfis.nome_exibicao`/`apelido`/email, não por
+  um apelido atribuído por quem observa).
+- `E-LOCALIZACAO_ATUAL`, `E-NOTIFICACAO`, `E-CREDENCIAL_WEBAUTHN` — ainda
+  `a definir`, schema entra nas Fases 5/6. Notificação in-app de convite
+  pendente (contagem) já existe (RN-VINCULO-005), mas é derivada de
+  `convites`/`contarConvitesPendentes`, sem entidade própria — email/push
+  ficam para quando `E-NOTIFICACAO` for definida.
 
 ## Autenticação e permissões — detalhamento da Fase 2 (RN-AUTH / RN-PERM)
 
@@ -232,3 +325,23 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   do novo shell (Header+Sidebar duplicando o logo) — visualmente quebrado e
   redundante com a Visão Geral recém-criada. T-01 ajustada: conta
   autenticada em `/` é redirecionada para `/visao-geral`.
+- 2026-12-26 — Fase 4 (Vínculos): RN-VINCULO-005/006/007 adicionadas (convite
+  por email antes de a conta existir, reciprocidade automática, bloqueio com
+  anti-enumeração, revogação pelo sharer); RN-PERM-008 adicionada (confirmação
+  explícita do usuário: admin gerencia a permissão de qualquer conta sem
+  exceção, mas isso nunca cria vínculo nem concede visibilidade de
+  localização — só o fluxo de convite/aceite faz isso); E-CONVITE/E-VINCULO/
+  E-BLOQUEIO confirmadas com schema real; T-03 atualizada de shell para tela
+  funcional; T-06 ganhou card "Pessoas Vinculadas". Apelido/avatar por
+  vínculo (RN-VINCULO-003) e expiração de convite seguem fora de escopo desta
+  entrega.
+- 2026-12-26 — Fase 4 (correção pós-revisão de segurança): Security
+  Specialist apontou que `enviarConvite` vazava, por mensagem diferente
+  ("Vocês já têm esse vínculo.") e por número de consultas diferente, se o
+  email de destino já tinha conta e/ou vínculo ativo — violação pontual de
+  RN-VINCULO-004. Corrigido: mensagem de sucesso sempre "Convite enviado.",
+  mesmo número de consultas em todos os ramos (sentinela neutra quando a
+  conta de destino não existe). RN-VINCULO-004 atualizada para registrar a
+  garantia explicitamente; `tests/unit/vinculos.test.ts` ganhou teste de
+  regressão comparando mensagem e contagem de chamadas entre os três
+  cenários (sem conta, com conta sem vínculo, com conta e vínculo ativo).

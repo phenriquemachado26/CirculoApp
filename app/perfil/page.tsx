@@ -31,8 +31,8 @@ export default async function PerfilPage() {
   const perfil = await obterPerfil();
 
   return (
-    <div className="px-4 py-8 sm:px-6">
-      <div className="mx-auto max-w-2xl">
+    <div className="px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-3xl">
         <h1 className="text-3xl font-bold mb-8">Meu Perfil</h1>
         <PerfilForm
             email={session.user.email ?? ""}

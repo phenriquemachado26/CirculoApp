@@ -78,6 +78,74 @@ cliente) e verificam autorização por objeto a cada chamada (RN-PERM-002).
   `Header` é um Client Component — uma closure `"use server"` inline não é
   permitida ali (só dentro de Server Components).
 
+### `enviarConvite(email)` — `lib/actions/vinculos.ts`
+
+- Acesso: qualquer conta autenticada com a permissão `vinculos` habilitada.
+- Validação: formato de email; rejeita convite para o próprio email.
+- Anti-enumeração (RN-VINCULO-004/005): devolve a mesma mensagem de sucesso
+  genérica quer o email corresponda a uma conta existente, quer não, e
+  silenciosamente não persiste nada (sem erro visível) quando existe um
+  bloqueio entre as duas contas.
+- Efeito: `INSERT ... ON DUPLICATE KEY UPDATE` idempotente em `convites`
+  (`tipo='convite'`, `status='pendente'`), chaveado por
+  `(solicitante_conta_id, destinatario_email)`.
+
+### `listarConvitesRecebidos()` / `listarConvitesEnviados()` — `lib/actions/vinculos.ts`
+
+- Acesso: qualquer conta autenticada com permissão `vinculos`; retorna `[]`
+  sem lançar quando a permissão não está habilitada.
+- Retorna apenas convites onde a própria conta é o destinatário (recebidos)
+  ou o solicitante (enviados) — nunca convites de terceiros (RN-VINCULO-002).
+
+### `responderConvite(conviteId, aceitar)` — `lib/actions/vinculos.ts`
+
+- Acesso: só o destinatário do convite (`destinatario_conta_id =
+  session.user.contaId`, verificado na própria query) pode responder.
+- Efeito ao aceitar: cria `vinculos(sharer=quem respondeu,
+  observer=solicitante)` e, se ainda não existir vínculo ativo na direção
+  inversa, cria automaticamente uma `solicitacao_reciproca` para o
+  solicitante original (RN-VINCULO-005).
+- Efeito ao recusar: só atualiza `status='recusado'`, nenhum vínculo criado.
+- Bloqueio: se existe `bloqueio` entre as partes, recusa silenciosamente
+  (mesma mensagem genérica de "convite não encontrado").
+
+### `solicitarNovamente(conviteId)` — `lib/actions/vinculos.ts`
+
+- Acesso: só o solicitante original do convite pode reenviá-lo.
+- Efeito: `UPDATE` idempotente para `status='pendente'` — cobre tanto o
+  convite manual quanto a solicitação recíproca automática (mesma função,
+  diferenciadas só pelo `tipo`).
+
+### `listarVinculos()` — `lib/actions/vinculos.ts`
+
+- Acesso: qualquer conta autenticada com permissão `vinculos`.
+- Retorna `{ vejo, meVeem }` — só vínculos ativos onde a própria conta é uma
+  das partes (RN-VINCULO-001/002); nunca vínculos entre terceiros.
+
+### `revogarVinculo(vinculoId)` — `lib/actions/vinculos.ts`
+
+- Acesso: só quem compartilha (`sharer_conta_id = session.user.contaId`,
+  verificado na própria query) pode revogar (RN-VINCULO-007, RN-MAPA-001).
+- Efeito: `ativo=false` (histórico preservado, nunca `DELETE`).
+
+### `bloquearConta(contaId)` / `desbloquear(bloqueioId)` / `listarBloqueados()` — `lib/actions/vinculos.ts`
+
+- Acesso: qualquer conta autenticada com permissão `vinculos`.
+- `bloquearConta`: exige relação prévia (convite ou vínculo) entre as
+  contas; rejeita bloquear a própria conta; desativa vínculos nos dois
+  sentidos e recusa convites pendentes entre as duas contas (RN-VINCULO-006).
+- `desbloquear`: só remove um bloqueio criado pela própria conta
+  (`bloqueador_conta_id = session.user.contaId`, verificado na query).
+- `listarBloqueados`: só contas bloqueadas pela própria conta.
+
+### `contarConvitesPendentes()` — `lib/actions/vinculos.ts`
+
+- Acesso: qualquer conta autenticada; retorna `0` sem sessão, sem consultar
+  o banco.
+- Retorna: contagem de convites pendentes destinados à própria conta — usada
+  pelo badge da Sidebar e pelo card "Pessoas Vinculadas" da Visão Geral.
+  Notificação só in-app nesta fase, sem email/push.
+
 ## Autorização por objeto
 
 Nenhum endpoint genérico enumera contas ou vínculos para quem não é admin.
@@ -102,3 +170,8 @@ sensível nesse log).
   (`lib/actions/dashboard.ts`) e `sairAction` (`lib/actions/auth.ts`);
   `atualizarPerfil` passa a validar `avatarSlug` contra o novo catálogo de 15
   opções (`AV01`-`AV15`).
+- 2026-12-26 — Fase 4: novo módulo `lib/actions/vinculos.ts` com
+  `enviarConvite`, `listarConvitesRecebidos`, `listarConvitesEnviados`,
+  `responderConvite`, `solicitarNovamente`, `listarVinculos`,
+  `revogarVinculo`, `bloquearConta`, `desbloquear`, `listarBloqueados` e
+  `contarConvitesPendentes`.

@@ -28,8 +28,8 @@ export default async function MapaPage() {
 
   // Permissão liberada: mostrar o shell (ainda em construção, dado real vem na Fase 5)
   return (
-    <div className="px-4 py-8 sm:px-6">
-      <div className="mx-auto max-w-4xl">
+    <div className="px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-5xl">
         <h1 className="text-3xl font-bold mb-8">Mapa</h1>
         <CardEmConstrucao
           titulo="Mapa de Localização"

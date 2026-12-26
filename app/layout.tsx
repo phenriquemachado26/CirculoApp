@@ -4,6 +4,7 @@ import "./globals.css";
 import Header from "@/components/Header";
 import { auth } from "@/auth";
 import { obterPerfil } from "@/lib/actions/perfil";
+import { contarConvitesPendentes } from "@/lib/actions/vinculos";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -25,7 +26,9 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const session = await auth();
-  const perfil = session?.user ? await obterPerfil() : null;
+  const [perfil, convitesPendentes] = session?.user
+    ? await Promise.all([obterPerfil(), contarConvitesPendentes()])
+    : [null, 0];
 
   return (
     <html lang="pt-BR" className={inter.variable}>
@@ -43,6 +46,7 @@ export default async function RootLayout({
               email={session.user.email ?? ""}
               papel={session.user.papel}
               avatarSlug={perfil?.avatar_slug ?? null}
+              convitesPendentes={convitesPendentes}
             />
             <main className="min-h-screen pt-16 md:pl-60">{children}</main>
           </>

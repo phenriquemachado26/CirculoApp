@@ -12,9 +12,16 @@ interface HeaderProps {
   email: string;
   papel: "usuario" | "admin";
   avatarSlug: string | null;
+  convitesPendentes: number;
 }
 
-export default function Header({ nome, email, papel, avatarSlug }: HeaderProps) {
+export default function Header({
+  nome,
+  email,
+  papel,
+  avatarSlug,
+  convitesPendentes,
+}: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const avatar = obterAvatar(avatarSlug);
   const AvatarIcone = avatar?.icone;
@@ -75,7 +82,11 @@ export default function Header({ nome, email, papel, avatarSlug }: HeaderProps) 
         </div>
       </header>
 
-      <Sidebar mobileOpen={mobileOpen} onNavigate={() => setMobileOpen(false)} />
+      <Sidebar
+        mobileOpen={mobileOpen}
+        onNavigate={() => setMobileOpen(false)}
+        convitesPendentes={convitesPendentes}
+      />
     </>
   );
 }
