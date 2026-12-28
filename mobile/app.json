@@ -2,7 +2,7 @@
   "expo": {
     "name": "CírculoApp",
     "slug": "circuloapp",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
@@ -10,7 +10,8 @@
       "bundleIdentifier": "com.circuloapp.mobile"
     },
     "android": {
-      "package": "com.circuloapp.mobile"
+      "package": "com.circuloapp.mobile",
+      "versionCode": 2
     },
     "web": {
       "bundler": "metro",

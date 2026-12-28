@@ -199,7 +199,8 @@ o usuário de teste precisar desinstalar), três coisas têm que se manter
 estáveis entre builds: mesmo `package` (`com.circuloapp.mobile`, fixo em
 `mobile/app.json`), mesma assinatura/keystore (nunca resetar credenciais
 Android via `eas credentials`) e `versionCode` sempre crescente (usar
-`"appVersionSource": "remote"` em `eas.json` para o EAS autoincrementar).
+`"appVersionSource": "local"` em `eas.json` e aumentar `android.versionCode`
+em `mobile/app.json` a cada release).
 Detalhe completo em `releases/android/README.md`.
 
 ## Histórico
@@ -252,8 +253,11 @@ públicos estão em `mobile/app.json`. `AUTH_GOOGLE_ANDROID_ID` foi cadastrado
 no ambiente da Hostinger para o backend aceitar o público Android; o serviço
 reiniciou. O URL API de produção está em `extra.apiUrl`.
 
-Build EAS concluído: `36668f24-07c2-47a2-a8a5-b77c91797560`; APK salvo em
-`releases/android/V01.0/CirculoApp-V01.0.apk`. O OAuth está em modo de teste;
+Build EAS inicial `36668f24-07c2-47a2-a8a5-b77c91797560`; APK corrigido
+`1.0.1` (build `e2c7cc40-e372-41f1-879e-2ce20a148f89`, versionCode 2) salvo em
+`releases/android/V01.0.1/CirculoApp-V01.0.1.apk`. A falha inicial era o módulo
+nativo `ExpoApplication` ausente; o app corrigido foi instalado e aberto no
+moto g(8) power sem nova exceção fatal. OAuth está em modo de teste;
 contas de teste precisam estar adicionadas à tela de consentimento Google.
 Não há chaves privadas ou segredos de servidor gravados no repositório.
 
