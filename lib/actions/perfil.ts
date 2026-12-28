@@ -25,9 +25,13 @@ export async function obterPerfil(): Promise<Perfil | null> {
     throw new Error("Não autenticado");
   }
 
+  return obterPerfilPorConta(session.user.contaId);
+}
+
+export async function obterPerfilPorConta(contaId: number): Promise<Perfil | null> {
   const perfis = await query<Perfil>(
     "SELECT * FROM perfis WHERE conta_id = ?",
-    [session.user.contaId]
+    [contaId]
   );
 
   return perfis[0] ?? null;
@@ -54,6 +58,14 @@ export async function atualizarPerfil(dados: {
   if (!session || !session.user) {
     throw new Error("Não autenticado");
   }
+
+  return atualizarPerfilPorConta(session.user.contaId, dados);
+}
+
+export async function atualizarPerfilPorConta(
+  contaId: number,
+  dados: { nomeExibicao?: string; apelido?: string; avatarSlug?: string }
+): Promise<AtualizarPerfilResultado> {
 
   const nomeExibicao = dados.nomeExibicao?.trim() || null;
   const apelido = dados.apelido?.trim() || null;
@@ -85,7 +97,7 @@ export async function atualizarPerfil(dados: {
          nome_exibicao = VALUES(nome_exibicao),
          apelido = VALUES(apelido),
          avatar_slug = VALUES(avatar_slug)`,
-      [session.user.contaId, nomeExibicao, apelido, avatarSlug]
+      [contaId, nomeExibicao, apelido, avatarSlug]
     );
 
     return { sucesso: true };

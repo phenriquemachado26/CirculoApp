@@ -643,3 +643,12 @@ Testado com https://webaim.org/resources/contrastchecker/
   compartilhamento) e `MapaVinculosClient`/`MapaVinculos` (Leaflet +
   OpenStreetMap, polling a cada 20s) em `components/mapa/`; `/mapa` deixa
   de ser shell.
+# App nativo Android
+
+O projeto `mobile/` usa Expo Router: `app/index.tsx` é o login Google;
+`app/perfil.tsx` edita perfil/avatar e navega; `app/pessoas.tsx` gerencia
+convites e vínculos direcionais; `app/mapa.tsx` mostra mapa OSM e posições
+visíveis. O compartilhamento pede localização em primeiro e segundo plano;
+Android exibe notificação persistente do serviço enquanto o envio está ativo.
+A interrupção apaga a posição publicada. A tela do mapa atualiza por polling.
+

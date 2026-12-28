@@ -649,3 +649,13 @@ suficiente para a outra ferramenta retomar sem perder contexto.
   polling, escopo só web, apagar posição ao pausar) confirmadas via
   `AskUserQuestion` antes de implementar; gotcha de SSR/ícones do Leaflet
   com webpack registrado.
+# Nota de continuidade — app móvel (2026-12-28)
+
+O repositório é exclusivamente CírculoApp e não tem relação com “Meu Amigo
+José”. O scaffold Expo foi substituído por rotas nativas e API Bearer. Expo SDK
+52 requer React 18 (não React 19); os assets antigos referenciados não existiam,
+então foram removidos do config. Background location Android requer foreground
+service e permissões explícitas. O OAuth Android precisa do SHA-1 da chave EAS;
+não fixar valores vazios como se a configuração estivesse concluída. Build APK
+em EAS não pode iniciar sem sessão e projectId.
+

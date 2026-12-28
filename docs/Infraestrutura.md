@@ -54,7 +54,8 @@ deploy. Ver ADR-010 em `docs/Arquitetura.md` e a seção "Publicação" em
 
 A partir da Fase 2 (replicando o padrão de "Meu Amigo José"): `MYSQL_HOST`,
 `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `AUTH_SECRET`,
-`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_URL`. Nunca commitar valores reais
+`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_GOOGLE_ANDROID_ID` (OAuth nativo),
+`AUTH_URL`. Nunca commitar valores reais
 — apenas `.env.example` com nomes de variável, sem valores. `AUTH_SECRET` é
 obrigatório mesmo em desenvolvimento (o NextAuth lança erro sem ele).
 
@@ -177,8 +178,8 @@ publicado atualmente na Hostinger ainda é de antes deste fix.
 
 ## App nativo (mobile/)
 
-Scaffold Expo vazio ainda (funcionalidade real entra na Fase 6). Build via
-EAS (cloud), sem depender de macOS local. Nenhuma conta Apple Developer /
+App Expo implementado; bundle Android local verificado. Build via EAS (cloud),
+sem depender de macOS local. Nenhuma conta Apple Developer /
 Google Play configurada ainda — ver ADR-004 em `docs/Arquitetura.md` para
 os custos e riscos envolvidos.
 
@@ -236,3 +237,23 @@ Detalhe completo em `releases/android/README.md`.
 - 2026-12-26 — Confirmado pelo usuário: migrações `003-vinculos.sql` e
   `004-localizacao.sql` já aplicadas em produção (removida a pendência de
   confirmação registrada anteriormente).
+# App Android e build de teste
+
+O cliente nativo está em `mobile/`, Expo SDK 52 / React Native. `mobile/eas.json`
+configura perfil `preview` para APK interno e `mobile/package.json` oferece
+`npm run build:android` via EAS CLI. Conta Expo existente e projeto gratuito
+`phenriquemachado26/circuloapp` criado; o ID configurado é
+`db66ae28-78d4-4aac-afdd-f52d9c3e5e2c`. O plano Free inclui até 15 builds
+Android mensais. A chave de assinatura gerenciada pelo EAS foi criada e deve
+ser preservada entre atualizações. Client ID OAuth Android criado para
+`com.circuloapp.mobile` e SHA-1
+`EA:3D:46:F0:59:4B:33:85:B8:A2:85:D2:B4:11:28:FC:C1:D6:41:EC`; ambos os IDs
+públicos estão em `mobile/app.json`. `AUTH_GOOGLE_ANDROID_ID` foi cadastrado
+no ambiente da Hostinger para o backend aceitar o público Android; o serviço
+reiniciou. O URL API de produção está em `extra.apiUrl`.
+
+Build EAS concluído: `36668f24-07c2-47a2-a8a5-b77c91797560`; APK salvo em
+`releases/android/V01.0/CirculoApp-V01.0.apk`. O OAuth está em modo de teste;
+contas de teste precisam estar adicionadas à tela de consentimento Google.
+Não há chaves privadas ou segredos de servidor gravados no repositório.
+

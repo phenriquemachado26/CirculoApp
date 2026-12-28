@@ -422,3 +422,10 @@ Status possíveis: `confirmada`, `⚠ inferida`, `a definir`, `revogada`.
   mapa, mecanismo de atualização, escopo só web) confirmadas via
   `AskUserQuestion` antes de implementar — ver ADR-016 em
   `docs/Arquitetura.md`.
+# Compatibilidade do cliente nativo
+
+O app Android aplica as regras de localização e vínculos direcionais existentes
+(RN-MAPA e regras de convites): só publica posição após escolha explícita, só
+mostra posições de vínculos ativos e permite parar compartilhamento, removendo
+a posição atual. O canal móvel reaproveita a autorização por funcionalidade.
+

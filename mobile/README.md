@@ -1,41 +1,31 @@
-# CírculoApp — App Nativo (mobile/)
+# CírculoApp Android
 
-## Status: Scaffold vazio (Fase 1)
+App Expo Router com login Google, perfil, convites/vínculos e mapa de posições.
+O compartilhamento usa localização do dispositivo em segundo plano com serviço
+foreground Android e notificação persistente. API: configuração `extra.apiUrl`
+em `app.json`; backend requer `AUTH_SECRET`, `AUTH_GOOGLE_ID` e, para OAuth
+nativo, `AUTH_GOOGLE_ANDROID_ID`.
 
-Este diretório contém o scaffold vazio do app nativo de CírculoApp, desenvolvido com React Native + Expo.
+## Configuração de desenvolvimento
 
-**Nenhuma funcionalidade real está implementada nesta fase.**
+1. Use Node/npm do projeto e instale dependências com `npm install` nesta pasta.
+2. Os Client IDs OAuth web e Android já estão configurados em `app.json`.
+   O cliente Android usa pacote `com.circuloapp.mobile` e SHA-1 da chave de
+   assinatura EAS `EA:3D:46:F0:59:4B:33:85:B8:A2:85:D2:B4:11:28:FC:C1:D6:41:EC`.
+3. O backend de produção do CírculoApp já recebeu `AUTH_GOOGLE_ANDROID_ID` na
+   Hostinger. Para outro ambiente, cadastre o Client ID Android de `app.json`.
+   O Google mantém OAuth restrito a usuários de teste até que o app seja
+   publicado; inclua as contas Google usadas nos testes na tela de consentimento.
+4. Rode `npm run typecheck` e `npx expo start` para desenvolvimento.
 
-## Roadmap
+## APK de teste
 
-- **Fase 2:** Autenticação mobile (Google OAuth)
-- **Fase 4:** Vínculos direcionais e convites
-- **Fase 5:** Mapa com localização em tempo real
+`eas.json` define `preview` como APK interno. Com conta Expo autenticada e
+projeto EAS vinculado, rode `npm run build:android`. O projeto e a assinatura
+Android gerenciada pelo EAS já estão provisionados; mantenha essa mesma chave
+entre versões para permitir atualização sem desinstalar. APK final fica em
+`releases/android/V01.0/` e não deve ser versionado no Git.
 
-Consulte `docs/Arquitetura.md` (ADR-004) para detalhes sobre a decisão de usar React Native + Expo com EAS Build para captura de localização em segundo plano.
+Plano Expo/EAS gratuito inclui até 15 builds Android por mês; não é necessário
+Google Play Developer para instalar APK de teste. Cotas e preços podem mudar.
 
-## Estrutura esperada (a implementar)
-
-Quando implementado, o app seguirá:
-
-```
-mobile/
-├── app/                    # Expo Router (file-based routing)
-├── components/             # Componentes reutilizáveis
-├── lib/                    # Utilitários e business logic
-├── constants/              # Constantes e configuração
-└── types/                  # TypeScript types compartilhados
-```
-
-## Notas de desenvolvimento
-
-- Build via EAS (cloud) — não requer macOS local para iOS.
-- Necessário: conta Apple Developer Program (~US$99/ano) e Google Play Developer (~US$25).
-- Validação real requer dispositivos físicos iOS e Android (emulador/simulador não reproduz background location).
-- Ver ADR-004 em `docs/Arquitetura.md` para riscos e justificativa.
-
-## Referências
-
-- Documentação do projeto: consulte `../CLAUDE.md` e `../docs/`
-- Expo: https://expo.dev
-- React Native: https://reactnative.dev

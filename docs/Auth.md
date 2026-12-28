@@ -237,3 +237,23 @@ aplicação. Sem isso, o login para de funcionar em produção.
   Google usada, sem seletor); `sairAction` ganhou `redirectTo: "/"` (sem
   isso, logout voltava para a URL de origem, mostrando o prompt de login da
   própria tela em vez da tela principal).
+# Sessão do app Android
+
+O login nativo usa Google Sign-In via `expo-auth-session`. O app envia somente o
+Google ID token para `POST /api/mobile/auth`; o backend consulta o endpoint
+oficial `tokeninfo`, exige email verificado e valida `aud` contra `AUTH_GOOGLE_ID`
+ou `AUTH_GOOGLE_ANDROID_ID`. O token de sessão próprio é JWT HS256 assinado com
+`AUTH_SECRET`, tem issuer `circuloapp`, audience `circuloapp-mobile` e duração de
+30 dias. O app persiste-o em `expo-secure-store` e envia Bearer nas rotas móveis.
+Sair interrompe o rastreamento e apaga a localização própria antes de remover o
+token local.
+
+OAuth nativo está configurado em `mobile/app.json` com os Client IDs web e
+Android do projeto Google OAuth. O ID Android corresponde ao pacote
+`com.circuloapp.mobile` e ao SHA-1 da assinatura EAS criada para este app. O
+Client ID já está cadastrado como `AUTH_GOOGLE_ANDROID_ID` no ambiente da
+Hostinger do CírculoApp, que foi reiniciado. O
+consentimento Google está em modo de teste, então as contas usadas precisam ser
+incluídas como usuários de teste. Nunca incluir segredos de servidor ou chaves
+privadas no app.
+

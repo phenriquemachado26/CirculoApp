@@ -318,6 +318,20 @@ por conta *atualmente* compartilhando (chave primária `conta_id`, não um
 `id` próprio) — ausência de linha já expressa "não está compartilhando",
 sem precisar de uma coluna booleana separada.
 
+### ADR-017 — Cliente Android Expo e API móvel autenticada (2026-12-28)
+
+- O app Android vive em `mobile/` (Expo Router, SDK 52) e consome rotas
+  `/api/mobile/*`; a web continua no Next.js e ambos reaproveitam regras e
+  persistência existentes.
+- Login usa Google ID token validado no backend. O backend emite JWT HS256 de
+  30 dias com `AUTH_SECRET`; o cliente mantém o token em SecureStore.
+- Serviço de localização em segundo plano usa Expo Location/Task Manager e
+  notificação persistente Android. O mapa mantém OpenStreetMap/Leaflet dentro
+  do WebView e usa polling. Fila offline continua fora do escopo.
+- Build de validação usa EAS preview APK e plano individual gratuito. EAS
+  account/project e OAuth Android com SHA-1 de assinatura ainda são requisitos
+  para produzir o artefato instalável; não há segredo embutido no app.
+
 ## Camadas
 
 - **Apresentação**: `app/` (Next.js App Router), componentes em `components/`.

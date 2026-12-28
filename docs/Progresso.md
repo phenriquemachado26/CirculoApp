@@ -6,6 +6,15 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 
 ## Estado atual
 
+- **Atualização 2026-12-28 — CírculoApp (repositório independente de Meu Amigo José)**: implementação nativa Expo para login Google, perfil, pessoas/convites, mapa OSM e localização em segundo plano; rotas API mobile autenticadas com JWT próprio. Projeto Expo gratuito `phenriquemachado26/circuloapp` criado (`db66ae28-78d4-4aac-afdd-f52d9c3e5e2c`), sessão EAS autenticada, assinatura Android gerenciada pelo EAS criada e OAuth web/Android configurados. APK de teste construído e baixado em `releases/android/V01.0/CirculoApp-V01.0.apk` (64.088.818 bytes; SHA-256 `AF55A5AA463C75C0EF62C0BF13E8EE8BDCA146750E7D0F5E8F09562BB121F86A`). `AUTH_GOOGLE_ANDROID_ID` foi configurada na Hostinger e o serviço reiniciou; as novas rotas mobile ainda precisam ser publicadas.
+- **Verificação de código 2026-12-28**: `npm run lint`, `npm run typecheck`,
+  `npm run test` (66/66), `npm run build`, `mobile/npm run typecheck` e
+  `mobile/npx expo export --platform android` passaram. Expo dependency check
+  online não completou por falha de rede. Bundle contém 961 módulos. APK V01.0
+  assinado foi gerado; falta validar em telefone real.
+  A configuração gratuita consultada na Expo
+  informa 15 builds Android mensais no plano Free.
+
 - **Fase 0 (Descoberta)**: concluída em modo conversa — stack e modelo de
   deploy confirmados pelo usuário (mesmo padrão de "Meu Amigo José"), arquitetura
   nativa (React Native + Expo, background location real) confirmada e
@@ -200,12 +209,10 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
   `.apk` daquela versão + um `README.txt` em linguagem simples com o que
   mudou. `.apk` fica fora do Git (`*.apk` em `releases/**` no
   `.gitignore`) para não inflar o repositório com binários — só a
-  estrutura de pastas e os `README.txt` são versionados. Criada só a pasta
-  `V01.0` por enquanto (`README.txt` de placeholder, "pendente — ainda não
-  gerada"), já que a implementação real do app nativo (login, perfil,
-  pessoas vinculadas, mapa com localização em segundo plano) ainda não
-  começou — esta tarefa foi só a organização da estrutura de distribuição,
-  não a funcionalidade da Fase 6 em si. **Requisito adicional do usuário**:
+  estrutura de pastas e os `README.txt` são versionados. Criada a pasta
+  `V01.0`; no momento da decisão a implementação do app ainda não começara.
+  O app e o APK assinado foram gerados em 2026-12-28.
+  **Requisito adicional do usuário**:
   quem já tiver uma versão instalada deve conseguir atualizar clicando no
   link do `.apk` novo, sem desinstalar a anterior primeiro — documentado em
   `releases/android/README.md` e `docs/Infraestrutura.md`: exige manter
@@ -218,7 +225,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 
 1. Fase 1 — Fundação publicável: scaffold Next.js/Tailwind/shadcn/ui, home
    responsiva, navegação demonstrativa (shells, sem dados reais), 404, CI,
-   `server.js`, scaffold `mobile/` Expo vazio. **Sem deploy real.**
+   `server.js`, scaffold `mobile/` Expo. **Sem deploy real.**
 2. Fase 2 — Identidade e acesso: NextAuth.js (Google), conta idempotente,
    painel de permissões, auditoria; + OAuth mobile e biometria local no app
    nativo.
@@ -226,15 +233,13 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
    acessibilidade.~~ **Concluída (2026-12-26)**.
 4. ~~Fase 4 — Vínculos: convites, consentimento direcional, notificações,
    bloqueio, revogação.~~ **Concluída (2026-12-26)**, notificação só in-app
-   (sem email/push) e apelido/avatar por vínculo fora de escopo. Telas
-   nativas de convite/pessoas seguem pendentes (app `mobile/` ainda scaffold
-   vazio).
+   (sem email/push) e apelido/avatar por vínculo fora de escopo. Telas nativas
+   correspondentes implementadas em 2026-12-28; falta validação em dispositivo.
 5. ~~Fase 5 — Mapa (web): schema de localização, API com autorização por
    objeto, atualização em tempo real (polling).~~ **Concluída, só web
    (2026-12-26)**. Pendente, fora do escopo desta entrega: permissões de
-   localização em segundo plano no app nativo, fila de envio offline,
-   testes em dispositivo físico (depende de contas Apple/Google Developer
-   ainda não compradas — ver ADR-004).
+   fila de envio offline e testes em dispositivo físico (dependem do APK e
+   dispositivos de teste).
 6. Fase 6 — App nativo Android funcional (login Google, perfil, pessoas
    vinculadas, mapa com localização em segundo plano real) + distribuição
    manual de APK pelo WhatsApp (`releases/android/`), sem Play Store nem
@@ -243,7 +248,9 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
    processo de revisão de loja; iOS fica para quando/se a conta Apple
    Developer Program for comprada. PWA/passkeys web seguem fora de escopo
    desta etapa (eram parte do escopo original da Fase 6, ainda não
-   decididos).
+   decididos). Código nativo, API e bundle local implementados em 2026-12-28;
+   APK V01.0 gerado em 2026-12-28; falta teste em dispositivo físico e publicar
+   as rotas móveis já estão preparadas e precisam ser publicadas no backend de produção.
 7. Fase 7 — Preparação operacional: segurança, privacidade, retenção, backups,
    observabilidade, carga, piloto consentido.
 
@@ -318,7 +325,8 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Correções pós-deploy: botões de vínculo "sem efeito" (faltava `revalidatePath`), `/configuracoes` escondendo contas já liberadas (RN-PERM-008), Sidebar sem filtro por permissão (nova RN-PERM-009), logout voltando para a página atual em vez da Home, Google sem seletor de conta | Implementado diretamente por mim a partir de 5 bugs reportados um a um pelo usuário testando em produção com duas contas Google; lint/typecheck/test (48/48)/build reverificados; documentação sincronizada nos 11 documentos de governança. Commit `ac4d156` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`9d98ee1..ac4d156`) — dispara deploy real na Hostinger (ADR-010) |
 | 2026-12-26 | Configurações: busca por email + accordion (RN-PERM-010); alterar papel usuario/admin pela interface foi recusado pelo usuário via `AskUserQuestion` (mantém RN-AUTH-007) | Novo `components/configuracoes/ListaContasPermissoes.tsx`; 5 testes novos, 53/53 no total; lint/typecheck/test/build reverificados; documentação sincronizada. Commit `74b12f0` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`753da9c..74b12f0`) — dispara deploy real na Hostinger (ADR-010) |
 | 2026-12-26 | Fase 5 — Mapa (só web): schema de localização, Server Actions com autorização por objeto, tela real com Leaflet/OpenStreetMap e polling | Decisões de arquitetura confirmadas via `AskUserQuestion` antes de implementar (ADR-016). Implementado diretamente por mim: `db/migrations/004-localizacao.sql`, `lib/actions/localizacao.ts`, `app/mapa/page.tsx` reescrita, `components/mapa/` (CompartilharLocalizacao, MapaVinculosClient/MapaVinculos). 8 testes novos, 61/61 no total. lint/typecheck/test/build reverificados (build confirma mitigação de SSR do Leaflet). Teste visual real (login Google + GPS) não possível localmente. Commit `333f124` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`992921c..333f124`) — dispara deploy real na Hostinger (ADR-010) |
-| 2026-12-26 | Fase 6 — escopo decidido (só Android, distribuição manual via WhatsApp, sem loja) + estrutura `releases/android/<versão>/` criada | Em resposta à pergunta do usuário sobre testar com usuários reais sem loja; `.apk` fora do Git (`.gitignore`), `README.txt` por versão como changelog simples; só `V01.0` criada (placeholder, app nativo ainda não implementado); commit `2f9f857` |
+| 2026-12-28 | Fase 6 — APK Android V01.0 gerado pelo EAS | Build `36668f24-07c2-47a2-a8a5-b77c91797560` concluído no perfil `preview`, `versionCode 1`; APK salvo em `releases/android/V01.0/CirculoApp-V01.0.apk` (64.088.818 bytes). Client ID Android já está configurado na Hostinger; falta publicar as rotas mobile |
+| 2026-12-26 | Fase 6 — escopo decidido (só Android, distribuição manual via WhatsApp, sem loja) + estrutura `releases/android/<versão>/` criada | `.apk` fora do Git, atualização in-place; app nativo implementado em 2026-12-28 |
 | 2026-12-26 | Usuário confirmou: migrações `003-vinculos.sql` e `004-localizacao.sql` já aplicadas em produção | Pendências removidas de `docs/Infraestrutura.md` e `docs/Progresso.md` (backlog); `/mapa` e `/pessoas` já têm as tabelas necessárias em produção |
 
 ## Histórico

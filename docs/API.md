@@ -250,3 +250,25 @@ sensível nesse log).
   `atualizarMinhaLocalizacao`, `pararCompartilhamento`,
   `minhaLocalizacaoAtual` e `listarLocalizacoesVisiveis` (autorização por
   objeto via vínculo ativo, RN-MAPA-005).
+# API móvel — Expo
+
+As rotas abaixo são consumidas pelo app Android em `mobile/`. Exceto pelo login,
+requerem `Authorization: Bearer <token>`; a sessão é assinada no backend, expira
+em 30 dias e usa `AUTH_SECRET`. As rotas aplicam as mesmas permissões e regras
+de vínculo/bloqueio da aplicação web.
+
+| Método e rota | Uso |
+| --- | --- |
+| `POST /api/mobile/auth` | Recebe `{ "idToken": "..." }`, valida a identidade Google e retorna `{ token, contaId, papel }`. |
+| `GET /api/mobile/perfil` | Lê o perfil da conta autenticada. |
+| `PUT /api/mobile/perfil` | Atualiza `nomeExibicao`, `apelido` e/ou `avatarSlug`. |
+| `GET /api/mobile/pessoas` | Retorna `vejo`, `meVeem`, convites `recebidos` e `enviados`. |
+| `POST /api/mobile/pessoas` | Ações `convidar`, `responder` (aceitar/recusar) e `revogar`. |
+| `GET /api/mobile/localizacao` | Retorna a posição própria e posições visíveis por vínculo ativo. |
+| `PUT /api/mobile/localizacao` | Grava `{ latitude, longitude, precisao? }` da conta autenticada. |
+| `DELETE /api/mobile/localizacao` | Remove a própria posição compartilhada. |
+
+Os erros retornam JSON `{ "erro": "..." }` com status HTTP 400, 401 ou 403.
+O app faz polling da lista de posições a cada 30 segundos. O envio da posição
+própria ocorre em primeiro plano e por tarefa nativa Android em segundo plano.
+

@@ -23,7 +23,7 @@ CirculoApp/
 ├── lib/actions/dashboard.ts   # obterResumoConta — dados reais para a Visão Geral
 ├── lib/actions/vinculos.ts    # convites, vínculos direcionais, bloqueio (Fase 4)
 ├── lib/actions/localizacao.ts # compartilhar/parar/listar localização, autorização por objeto (Fase 5)
-├── mobile/                    # scaffold Expo (vazio nesta fase — ADR-002)
+├── mobile/                    # app Expo Android: login, perfil, pessoas e mapa
 ├── releases/android/          # APKs de teste por versão (Fase 6, distribuição via WhatsApp, sem loja)
 ├── docs/                      # governança documental (este diretório)
 └── .claude/plans/             # planos de execução por tarefa
@@ -143,9 +143,9 @@ revogarVinculo() (já existente, Fase 4) já basta para aquele observer
    específico parar de ver a posição — nenhuma lógica adicional precisa
    tocar em `localizacoes`.
 
-Escopo desta entrega: só web. App nativo (mobile/) segue scaffold vazio —
-background real fica para quando as contas Apple/Google Developer
-existirem (ADR-004).
+Escopo histórico da Fase 5 (2026-12-26): só web. A implementação nativa foi
+concluída depois em 2026-12-28; autenticação Expo/EAS e teste do APK continuam
+pendentes.
 ```
 
 ## Histórico
@@ -179,3 +179,10 @@ existirem (ADR-004).
 - 2026-12-26 — Fase 6 (escopo decidido): novo `releases/android/`, convenção
   de versão + distribuição manual de APK via WhatsApp, sem loja por
   enquanto; iOS fora de escopo desta etapa.
+# Camada mobile (atualização 2026-12-28)
+
+`mobile/app/` contém rotas Expo Router; `mobile/lib/` contém cliente HTTP,
+sessão segura e tarefa de localização em segundo plano. `app/api/mobile/`
+expõe endpoints autenticados para Google, perfil, convites/vínculos e posições.
+O backend reusa as regras de autorização existentes.
+
