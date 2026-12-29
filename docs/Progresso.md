@@ -6,13 +6,14 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 
 ## Estado atual
 
-- **Atualização 2026-12-28 — CírculoApp (repositório independente de Meu Amigo José)**: implementação nativa Expo para login Google, perfil, pessoas/convites, mapa OSM e localização em segundo plano; rotas API mobile autenticadas com JWT próprio. Projeto Expo gratuito `phenriquemachado26/circuloapp` (`db66ae28-78d4-4aac-afdd-f52d9c3e5e2c`), assinatura Android gerenciada pelo EAS e OAuth web/Android configurados. API publicada na Hostinger no commit `922b1088`. Após o primeiro APK falhar por módulo nativo `ExpoApplication` ausente, a versão Expo Auth Session foi alinhada ao SDK 52 e `expo-application` passou a dependência direta. APK corrigido V01.0.1 gerado; instalado e aberto no moto g(8) power, sem nova exceção fatal.
-- **Verificação de código e dispositivo 2026-12-28**: lint/typecheck/test (66/66),
-  build web, export Android e typecheck mobile passaram. APK V01.0.1:
-  `releases/android/V01.0.1/CirculoApp-V01.0.1.apk` (64.101.334 bytes;
-  SHA-256 `FE3149FA0D2953217153A37E474586750B1E94839DFFBD1CB9D5F79D9C2A459E`).
-  Cliente instalado confirma `versionCode 2`/`versionName 1.0.1`; o logcat
-  confirmou processo ativo sem `FATAL EXCEPTION` ou módulo ausente.
+- **Atualização 2026-12-29 — login Android**: a tela do Google revelou `Erro 400: invalid_request` no fluxo de navegador. O esquema de redirecionamento customizado usado pelo `expo-auth-session` não é aceito pelo Google no Android; login migrado para `@react-native-google-signin/google-signin` 13.2.0 com ID token Web validado pelo backend. APK V01.0.2 abriu o seletor nativo no moto g(8) power sem exceção. A conta oferecida pelo telefone (`phenriquemachado26projetos@gmail.com`) não coincide com o endereço testado no chat (`phenriquemachado26@gmail.com`), então nenhuma conta foi selecionada.
+- **Verificação de código e dispositivo 2026-12-29**: typecheck mobile e
+  exportação Android (934 módulos) passaram. APK V01.0.2:
+  `releases/android/V01.0.2/CirculoApp-V01.0.2.apk` (64.177.523 bytes;
+  SHA-256 `CD5C76C981CECA35ABCCD1A107EFCAC780FE4F898E2581C4457844D15FD9F7C2`).
+  Instalado no telefone (`versionCode 3`, `versionName 1.0.2`) e copiado para
+  `Download/App/Circulo`; o seletor nativo abriu e a exceção OAuth anterior não
+  apareceu.
   A configuração gratuita consultada na Expo
   informa 15 builds Android mensais no plano Free.
 
@@ -249,8 +250,9 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
    processo de revisão de loja; iOS fica para quando/se a conta Apple
    Developer Program for comprada. PWA/passkeys web seguem fora de escopo
    desta etapa (eram parte do escopo original da Fase 6, ainda não
-   decididos). Código nativo e API implementados em 2026-12-28; APK V01.0.1
-   validado no moto g(8) power e rotas móveis publicadas na Hostinger.
+   decididos). Código nativo e API implementados; APK V01.0.2 instalado no
+   moto g(8) power. Falta concluir o consentimento com a conta correta no
+   seletor nativo; rotas móveis publicadas na Hostinger.
 7. Fase 7 — Preparação operacional: segurança, privacidade, retenção, backups,
    observabilidade, carga, piloto consentido.
 
@@ -327,6 +329,7 @@ sessão) retomar o trabalho sem reconstruir contexto perdido.
 | 2026-12-26 | Fase 5 — Mapa (só web): schema de localização, Server Actions com autorização por objeto, tela real com Leaflet/OpenStreetMap e polling | Decisões de arquitetura confirmadas via `AskUserQuestion` antes de implementar (ADR-016). Implementado diretamente por mim: `db/migrations/004-localizacao.sql`, `lib/actions/localizacao.ts`, `app/mapa/page.tsx` reescrita, `components/mapa/` (CompartilharLocalizacao, MapaVinculosClient/MapaVinculos). 8 testes novos, 61/61 no total. lint/typecheck/test/build reverificados (build confirma mitigação de SSR do Leaflet). Teste visual real (login Google + GPS) não possível localmente. Commit `333f124` em `main`, push para `https://github.com/phenriquemachado26/CirculoApp.git` (`992921c..333f124`) — dispara deploy real na Hostinger (ADR-010) |
 | 2026-12-28 | Fase 6 — APK Android V01.0 gerado pelo EAS | Build `36668f24-07c2-47a2-a8a5-b77c91797560` concluído no perfil `preview`, `versionCode 1`; APK salvo em `releases/android/V01.0/CirculoApp-V01.0.apk` (64.088.818 bytes). Client ID Android já está configurado na Hostinger; falta publicar as rotas mobile |
 | 2026-12-28 | Fase 6 — correção e validação do APK no moto g(8) power | Logcat identificou `Cannot find native module 'ExpoApplication'`; alinhado `expo-auth-session` ao SDK 52 e incluído `expo-application` como dependência direta. Build EAS `e2c7cc40-e372-41f1-879e-2ce20a148f89`, versão 1.0.1 / `versionCode 2`, instalada via USB e processo confirmou-se ativo sem crash. APK copiado também a `Download/App/Circulo` no dispositivo |
+| 2026-12-29 | Fase 6 — OAuth Android nativo | Substituído o redirecionamento `expo-auth-session` após Google retornar `invalid_request`; build EAS `f92258c4-ad19-454c-8f3b-d70d9aed839b`, versão 1.0.2 / `versionCode 3`, instalado e seletor Google nativo aberto. Conta presente no aparelho difere da conta indicada pelo usuário, portanto o consentimento/login ainda aguarda seleção da conta pretendida |
 | 2026-12-26 | Fase 6 — escopo decidido (só Android, distribuição manual via WhatsApp, sem loja) + estrutura `releases/android/<versão>/` criada | `.apk` fora do Git, atualização in-place; app nativo implementado em 2026-12-28 |
 | 2026-12-26 | Usuário confirmou: migrações `003-vinculos.sql` e `004-localizacao.sql` já aplicadas em produção | Pendências removidas de `docs/Infraestrutura.md` e `docs/Progresso.md` (backlog); `/mapa` e `/pessoas` já têm as tabelas necessárias em produção |
 

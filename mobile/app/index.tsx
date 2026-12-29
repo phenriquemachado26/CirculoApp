@@ -1,37 +1,41 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import * as Google from "expo-auth-session/providers/google";
-import * as WebBrowser from "expo-web-browser";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { entrarComGoogle, googleClientIds } from "../lib/auth";
 import { temSessao } from "../lib/api";
-WebBrowser.maybeCompleteAuthSession();
+
+const clients = googleClientIds();
+GoogleSignin.configure({ webClientId: clients.webClientId, offlineAccess: false });
 
 export default function LoginScreen() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const clients = googleClientIds();
-  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
-    clientId: clients.webClientId, androidClientId: clients.androidClientId,
-    scopes: ["openid", "profile", "email"],
-  });
   useEffect(() => { temSessao().then((active) => { if (active) router.replace("/perfil"); }); }, [router]);
-  useEffect(() => {
-    if (response?.type !== "success") return;
-    const idToken = response.params.id_token;
-    if (!idToken) { setError("O Google não retornou o token de identidade."); return; }
+  async function login() {
     setBusy(true);
-    entrarComGoogle(idToken).then(() => router.replace("/perfil"))
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Falha no login."))
-      .finally(() => setBusy(false));
-  }, [response, router]);
+    setError("");
+    try {
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      const response = await GoogleSignin.signIn();
+      if (response.type === "cancelled") return;
+      const idToken = response.data.idToken;
+      if (!idToken) throw new Error("O Google não retornou o token de identidade.");
+      await entrarComGoogle(idToken);
+      router.replace("/perfil");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Falha no login com Google.");
+    } finally {
+      setBusy(false);
+    }
+  }
   return <View style={styles.page}><View style={styles.card}>
     <Text style={styles.brand}>CírculoApp</Text>
     <Text style={styles.title}>Pessoas queridas, sempre por perto.</Text>
     <Text style={styles.copy}>Compartilhe sua localização somente com pessoas de confiança e quando desejar.</Text>
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-    <Pressable accessibilityRole="button" disabled={!request || busy} onPress={() => promptAsync()} style={styles.button}>
+    <Pressable accessibilityRole="button" disabled={!clients.webClientId || busy} onPress={login} style={styles.button}>
       {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Continuar com Google</Text>}
     </Pressable>
     {!clients.webClientId || !clients.androidClientId ? <Text style={styles.hint}>Configure os Client IDs OAuth do Google em mobile/app.json para habilitar o login neste APK.</Text> : null}

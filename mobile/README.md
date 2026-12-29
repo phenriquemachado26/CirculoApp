@@ -24,9 +24,9 @@ nativo, `AUTH_GOOGLE_ANDROID_ID`.
 projeto EAS vinculado, rode `npm run build:android`. O projeto e a assinatura
 Android gerenciada pelo EAS já estão provisionados; mantenha essa mesma chave
 entre versões para permitir atualização sem desinstalar. APK final fica em
-`releases/android/V01.0.1/` e não deve ser versionado no Git. A versão 1.0.1
-corrige o módulo ExpoApplication ausente no APK inicial e foi aberta com sucesso
-no moto g(8) power conectado ao computador.
+`releases/android/V01.0.2/` e não deve ser versionado no Git. A versão 1.0.2
+usa o login Google nativo no Android; o seletor de conta abriu no moto g(8)
+power.
 
 Plano Expo/EAS gratuito inclui até 15 builds Android por mês; não é necessário
 Google Play Developer para instalar APK de teste. Cotas e preços podem mudar.

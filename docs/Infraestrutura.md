@@ -253,11 +253,10 @@ públicos estão em `mobile/app.json`. `AUTH_GOOGLE_ANDROID_ID` foi cadastrado
 no ambiente da Hostinger para o backend aceitar o público Android; o serviço
 reiniciou. O URL API de produção está em `extra.apiUrl`.
 
-Build EAS inicial `36668f24-07c2-47a2-a8a5-b77c91797560`; APK corrigido
-`1.0.1` (build `e2c7cc40-e372-41f1-879e-2ce20a148f89`, versionCode 2) salvo em
-`releases/android/V01.0.1/CirculoApp-V01.0.1.apk`. A falha inicial era o módulo
-nativo `ExpoApplication` ausente; o app corrigido foi instalado e aberto no
-moto g(8) power sem nova exceção fatal. OAuth está em modo de teste;
+Build EAS `1.0.2`: `f92258c4-ad19-454c-8f3b-d70d9aed839b` (`versionCode 3`),
+APK em `releases/android/V01.0.2/CirculoApp-V01.0.2.apk`. A versão usa login
+Google nativo, após o fluxo por redirecionamento retornar `invalid_request` no
+Android. O seletor Google abriu no moto g(8) power. OAuth está em modo de teste;
 contas de teste precisam estar adicionadas à tela de consentimento Google.
 Não há chaves privadas ou segredos de servidor gravados no repositório.
 
