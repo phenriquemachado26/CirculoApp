@@ -238,6 +238,9 @@ Detalhe completo em `releases/android/README.md`.
 - 2026-12-26 — Confirmado pelo usuário: migrações `003-vinculos.sql` e
   `004-localizacao.sql` já aplicadas em produção (removida a pendência de
   confirmação registrada anteriormente).
+- 2026-12-28 — Migração `005-historico-localizacao.sql` preparada para a aba
+  Pesquisa: guarda pontos com deslocamento mínimo de 30 m, indexa por conta e
+  horário e remove registros com mais de sete dias durante os envios ativos.
 # App Android e build de teste
 
 O cliente nativo está em `mobile/`, Expo SDK 52 / React Native. `mobile/eas.json`
