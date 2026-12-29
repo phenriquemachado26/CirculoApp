@@ -2,7 +2,7 @@
   "expo": {
     "name": "CírculoApp",
     "slug": "circuloapp",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
@@ -11,24 +11,39 @@
     },
     "android": {
       "package": "com.circuloapp.mobile",
-      "versionCode": 3
+      "versionCode": 4,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/app-icon.png",
+        "backgroundColor": "#075E54"
+      }
     },
+    "icon": "./assets/app-icon.png",
     "web": {
       "bundler": "metro",
       "output": "static"
     },
-    "plugins": ["expo-router", "expo-secure-store", ["expo-location", {
-      "locationWhenInUsePermission": "Permitir que o CírculoApp use sua localização quando você ativar o compartilhamento.",
-      "locationAlwaysAndWhenInUsePermission": "Permitir localização em segundo plano enquanto o compartilhamento estiver ativo.",
-      "isAndroidForegroundServiceEnabled": true,
-      "isAndroidBackgroundLocationEnabled": true
-    }]],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Permitir que o CírculoApp use sua localização quando você ativar o compartilhamento.",
+          "locationAlwaysAndWhenInUsePermission": "Permitir localização em segundo plano enquanto o compartilhamento estiver ativo.",
+          "isAndroidForegroundServiceEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true
+        }
+      ],
+      "expo-font"
+    ],
     "scheme": "circuloapp",
     "extra": {
       "apiUrl": "https://metric-deeppink-squid-10.hostingersite.com",
       "googleWebClientId": "286170236881-njj8t5f16vsqgkatctsaqk0ulntp4hdv.apps.googleusercontent.com",
       "googleAndroidClientId": "286170236881-6o6ihf7pv5jc913angh98723089vtqqc.apps.googleusercontent.com",
-      "eas": { "projectId": "db66ae28-78d4-4aac-afdd-f52d9c3e5e2c" }
+      "eas": {
+        "projectId": "db66ae28-78d4-4aac-afdd-f52d9c3e5e2c"
+      }
     }
   }
 }

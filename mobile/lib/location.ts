@@ -25,8 +25,9 @@ export async function startSharing() {
     latitude: current.coords.latitude, longitude: current.coords.longitude, precisao: current.coords.accuracy,
   }) });
   await Location.startLocationUpdatesAsync(LOCATION_TASK, {
-    accuracy: Location.Accuracy.Balanced, timeInterval: 60_000, distanceInterval: 100,
-    deferredUpdatesInterval: 60_000, showsBackgroundLocationIndicator: true,
+    accuracy: Location.Accuracy.Balanced, timeInterval: 60_000, distanceInterval: 0,
+    deferredUpdatesInterval: 0, deferredUpdatesDistance: 0, pausesUpdatesAutomatically: false,
+    showsBackgroundLocationIndicator: true,
     foregroundService: { notificationTitle: "Compartilhamento de localização ativo", notificationBody: "O CírculoApp está atualizando sua localização para seu círculo.", notificationColor: "#087e69" },
   });
 }

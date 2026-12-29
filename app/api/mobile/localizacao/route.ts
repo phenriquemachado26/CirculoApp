@@ -6,16 +6,19 @@ export async function GET(request: Request) {
   const session = await obterSessaoMobile(request);
   if (!session) return Response.json({ erro: "Não autenticado." }, { status: 401 });
   if (!(await verificarPermissao(session.contaId, "mapa", session.papel))) return Response.json({ erro: "Funcionalidade ainda não habilitada para sua conta." }, { status: 403 });
-  const [minha, visiveis] = await Promise.all([
-    query<{ latitude: number; longitude: number; atualizadoEm: string }>("SELECT latitude, longitude, atualizado_em AS atualizadoEm FROM localizacoes WHERE conta_id = ?", [session.contaId]),
-    query<{ contaId: number; nome: string; latitude: number; longitude: number; atualizadoEm: string }>(
-      `SELECT co.id AS contaId, COALESCE(p.nome_exibicao, p.apelido, co.email) AS nome,
+  const [minha, selfProfiles, visiveis] = await Promise.all([
+    query<{ latitude: number; longitude: number; atualizadoEm: string }>("SELECT l.latitude, l.longitude, l.atualizado_em AS atualizadoEm FROM localizacoes l WHERE l.conta_id = ?", [session.contaId]),
+    query<{ nome: string; avatarSlug: string | null }>("SELECT COALESCE(NULLIF(p.apelido, ''), NULLIF(p.nome_exibicao, ''), co.email) AS nome, p.avatar_slug AS avatarSlug FROM contas co LEFT JOIN perfis p ON p.conta_id = co.id WHERE co.id = ?", [session.contaId]),
+    query<{ contaId: number; nome: string; avatarSlug: string | null; latitude: number; longitude: number; atualizadoEm: string }>(
+      `SELECT co.id AS contaId, COALESCE(NULLIF(p.apelido, ''), NULLIF(p.nome_exibicao, ''), co.email) AS nome,
+              p.avatar_slug AS avatarSlug,
               l.latitude, l.longitude, l.atualizado_em AS atualizadoEm
        FROM vinculos v JOIN localizacoes l ON l.conta_id = v.sharer_conta_id
        JOIN contas co ON co.id = v.sharer_conta_id LEFT JOIN perfis p ON p.conta_id = co.id
        WHERE v.observer_conta_id = ? AND v.ativo = true ORDER BY l.atualizado_em DESC`, [session.contaId])
   ]);
-  return Response.json({ minha: minha[0] ?? null, visiveis });
+  const selfProfile = selfProfiles[0];
+  return Response.json({ minha: minha[0] ? { ...minha[0], ...selfProfile } : null, visiveis });
 }
 
 export async function PUT(request: Request) {
