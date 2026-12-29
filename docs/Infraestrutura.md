@@ -244,6 +244,9 @@ Detalhe completo em `releases/android/README.md`.
   envios ativos.
 - 2026-12-29 — Conexões da aplicação com MySQL usam UTC explicitamente; o
   app converte os instantes para o fuso local ao exibir horários.
+- 2026-12-29 — API do histórico converte coordenadas DECIMAL para números
+  antes de enviar ao mapa; WebViews usam origem e User-Agent identificados
+  para as solicitações de tiles do OpenStreetMap.
 # App Android e build de teste
 
 O cliente nativo está em `mobile/`, Expo SDK 52 / React Native. `mobile/eas.json`

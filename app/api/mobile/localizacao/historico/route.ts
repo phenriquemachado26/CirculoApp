@@ -27,12 +27,18 @@ export async function GET(request: Request) {
   const pessoa = pessoas[0];
   if (!pessoa) return Response.json({ erro: "Pessoa não encontrada entre os compartilhamentos ativos." }, { status: 404 });
 
-  const pontos = await query<{ latitude: number; longitude: number; precisao: number | null; registradoEm: string }>(
+  const linhasPontos = await query<{ latitude: number | string; longitude: number | string; precisao: number | string | null; registradoEm: string }>(
     `SELECT latitude, longitude, precisao, registrado_em AS registradoEm
      FROM localizacao_historico
      WHERE conta_id = ? AND registrado_em >= ? AND registrado_em <= ?
      ORDER BY registrado_em ASC LIMIT 5000`,
     [contaId, inicio, fim],
   );
+  const pontos = linhasPontos.map((ponto) => ({
+    ...ponto,
+    latitude: Number(ponto.latitude),
+    longitude: Number(ponto.longitude),
+    precisao: ponto.precisao == null ? null : Number(ponto.precisao),
+  }));
   return Response.json({ pessoa, pontos });
 }

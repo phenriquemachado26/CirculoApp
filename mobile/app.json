@@ -2,7 +2,7 @@
   "expo": {
     "name": "CírculoApp",
     "slug": "circuloapp",
-    "version": "1.0.8",
+    "version": "1.0.10",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
@@ -11,7 +11,7 @@
     },
     "android": {
       "package": "com.circuloapp.mobile",
-      "versionCode": 9,
+      "versionCode": 11,
       "adaptiveIcon": {
         "foregroundImage": "./assets/app-icon.png",
         "backgroundColor": "#075E54"
