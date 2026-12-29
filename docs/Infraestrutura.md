@@ -242,6 +242,8 @@ Detalhe completo em `releases/android/README.md`.
   para a aba Pesquisa: guarda pontos com deslocamento mínimo de 30 m, indexa
   por conta e horário e remove registros com mais de sete dias durante os
   envios ativos.
+- 2026-12-29 — Conexões da aplicação com MySQL usam UTC explicitamente; o
+  app converte os instantes para o fuso local ao exibir horários.
 # App Android e build de teste
 
 O cliente nativo está em `mobile/`, Expo SDK 52 / React Native. `mobile/eas.json`

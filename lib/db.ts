@@ -26,6 +26,9 @@ export async function getPool(): Promise<mysql.Pool> {
     database: process.env.MYSQL_DATABASE,
     user: process.env.MYSQL_USER,
     password: process.env.MYSQL_PASSWORD,
+    // Persist and decode timestamp instants consistently regardless of the
+    // host's local timezone; screens format them in the user's local timezone.
+    timezone: "Z",
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
